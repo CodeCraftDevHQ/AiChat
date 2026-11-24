@@ -980,3 +980,4 @@ details.toolbox > .toollist { display: flex; flex-direction: column; gap: 4px; }
 .ctx-bar { height: 4px; border-radius: 2px; background: var(--border); margin-top: 3px; overflow: hidden; }
 .ctx-bar span { display: block; height: 100%; background: var(--accent); }
 .ctx-total { border-top: 1px solid var(--border); padding-top: 8px; font-weight: 600; }
+.branch-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 12px; padding: 8px 12px; border: 1px dashed var(--border); border-radius: 10px; font-size: 13px; color: var(--muted); }

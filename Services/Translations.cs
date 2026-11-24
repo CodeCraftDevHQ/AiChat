@@ -1032,5 +1032,10 @@ public static class Translations
         ["حداکثر طول هر نتیجه در تاریخچه (نویسه)"] = "Maximum length of each result in the history (characters)",
         ["حداکثر مجموع نتیجه‌های ابزار در هر درخواست (نویسه)"] = "Maximum total of tool results per request (characters)",
         ["مدل بتواند همه‌ی گفتگوهای دیگر را فهرست، جستجو و بخواند (ابزار؛ پیش‌فرض خاموش)"] = "Let the model list, search and read all other chats (tool; off by default)",
+        ["شاخه‌ی تازه ساخته شد"] = "New branch created",
+        ["شاخه‌ی تازه از این پیام (ادامه در یک گفتگوی جدید)"] = "New branch from this message (continue in a new chat)",
+        ["شاخه‌ای از"] = "Branch of",
+        ["{0} پیام اول کپی شده"] = "first {0} messages copied",
+        ["رفتن به گفتگوی اصلی"] = "Go to the original chat",
     };
 }

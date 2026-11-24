@@ -132,6 +132,16 @@
             {
                 var msgs = State.Active.Messages;
                 <div class="thread">
+                    @if (State.Active?.ParentId != null)
+                    {
+                        <div class="branch-note" dir="auto">
+                            ⑂ @L["شاخه‌ای از"] «@State.Active.ParentTitle» (@L.F("{0} پیام اول کپی شده", State.Active.BranchAt))
+                            @if (State.ParentExists)
+                            {
+                                <button class="btn sm" @onclick="State.OpenParentChat">@L["رفتن به گفتگوی اصلی"]</button>
+                            }
+                        </div>
+                    }
                     @for (var i = 0; i < msgs.Count; i++)
                     {
                         var last = i == msgs.Count - 1;

@@ -274,6 +274,11 @@ public class Conversation
     /// <summary>Settings of this chat only (null = none).</summary>
     public GenSettings? Gen { get; set; }
 
+    /// <summary>Set when this chat is a branch: the chat it was made from, its title at that time and the number of messages that were copied.</summary>
+    public string? ParentId { get; set; }
+    public string? ParentTitle { get; set; }
+    public int BranchAt { get; set; }
+
     /// <summary>Labels of this chat (used to filter the chat list).</summary>
     public List<string> Tags { get; set; } = new();
 
