@@ -538,6 +538,14 @@
                             <AppSelect Title="@L["پرسیدن قبل از اجرای ابزار"]" Value="@to.AskMode.ToString()" ValueChanged="v => ToolOpt(o => o.AskMode = int.TryParse(v, out var n) ? n : 0)"
                                        Options="@(new AppSelect.SelectOption[] { new("0", L["هرگز (خودکار اجرا شود)"]), new("1", L["فقط ابزارهای اینترنتی (جستجو و خواندن صفحه)"]), new("2", L["همه‌ی ابزارها"]) })" />
                                 <label id="set83" class="chk"><input type="checkbox" checked="@to.ShowCalls" @onchange="e => ToolOpt(o => o.ShowCalls = e.Value is true)" /> @L["هر استفاده از ابزار را داخل پاسخ نشان بده (🔧)"]</label>
+                                <label id="set310" class="chk"><input type="checkbox" checked="@to.KeepInHistory" @onchange="e => ToolOpt(o => o.KeepInHistory = e.Value is true)" /> @L["نتیجه‌ی ابزارهای پاسخ‌های قبلی هم برای مدل فرستاده شود (برای ادامه‌ی کار و عوض کردن مدل)"]</label>
+                                @if (to.KeepInHistory)
+                                {
+                                    <label id="set311" class="lbl">@L["حداکثر طول هر نتیجه در تاریخچه (نویسه)"]</label>
+                                    <input class="inp" type="number" min="100" max="20000" step="100" value="@to.HistoryResultChars" @onchange="e => ToolOpt(o => o.HistoryResultChars = Math.Clamp(ToInt(e), 100, 20000))" />
+                                    <label id="set312" class="lbl">@L["حداکثر مجموع نتیجه‌های ابزار در هر درخواست (نویسه)"]</label>
+                                    <input class="inp" type="number" min="1000" max="100000" step="1000" value="@to.HistoryBudgetChars" @onchange="e => ToolOpt(o => o.HistoryBudgetChars = Math.Clamp(ToInt(e), 1000, 100000))" />
+                                }
                             </details>
 
                             <details class="adv-search">

@@ -164,6 +164,10 @@ public class ChatMessage
     /// <summary>Two-model chat: the user's verdict on the pair: "a" | "b" | "both" | "bad".</summary>
     public string? Vote { get; set; }
 
+    /// <summary>What the tools did while this answer was written (sent back to the model with later messages).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<ToolRecord>? Tools { get; set; }
+
     public string Role { get; set; } = "user"; // "user" | "assistant"
     public string Content { get; set; } = "";
     public List<Attachment> Attachments { get; set; } = new();
@@ -351,4 +355,12 @@ public static class ProviderDefaults
         ProviderType.Custom => "اتصال سفارشی (JSON)",
         _ => "سازگار با OpenAI"
     };
+}
+
+/// <summary>One tool call and its (cut) result, kept with the answer.</summary>
+public class ToolRecord
+{
+    public string Name { get; set; } = "";
+    public string Args { get; set; } = "";
+    public string Result { get; set; } = "";
 }

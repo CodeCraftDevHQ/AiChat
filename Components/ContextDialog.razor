@@ -1,0 +1,39 @@
+@inherits StateComponent
+
+@if (State.ContextTarget is { } conv)
+{
+    var (parts, models) = State.BuildContextReport(conv);
+    var total = parts.Where(p => !p.Detail.StartsWith("—")).Sum(p => p.Tokens);
+    <div class="modal-backdrop" @onclick="State.CloseContext">
+        <div class="sheet wide" @onclick:stopPropagation="true">
+            <div class="sheet-head">
+                <strong>🔍 @L["آنچه به مدل فرستاده می‌شود"]</strong>
+                <button class="icon-btn sm" title="@L["بستن"]" @onclick="State.CloseContext">✕</button>
+            </div>
+            <p class="muted small" dir="auto" style="padding:0 14px">@conv.Title</p>
+            <div class="ctx-list">
+                @foreach (var p in parts)
+                {
+                    <div class="ctx-row">
+                        <span class="ctx-name" dir="auto">@p.Label @if (p.Detail.Length > 0) { <small class="muted">· @p.Detail</small> }</span>
+                        <span class="ctx-num">≈ @p.Tokens.ToString("N0") @L["توکن"]</span>
+                    </div>
+                    <div class="ctx-bar"><span style="width:@Pct(p.Tokens, total)%"></span></div>
+                }
+                <div class="ctx-row ctx-total">
+                    <span class="ctx-name">@L["جمع (تقریبی)"]</span>
+                    <span class="ctx-num">≈ @total.ToString("N0") @L["توکن"]</span>
+                </div>
+            </div>
+            @if (models.Count > 1)
+            {
+                <p class="muted small" dir="auto" style="padding:0 14px">🔀 @L["پاسخ‌های این گفتگو را چند مدل نوشته‌اند:"] @string.Join(" ، ", models)</p>
+            }
+            <p class="muted small" dir="auto" style="padding:0 14px 12px">@L["اسناد پروژه، نتایج جستجوی وب و محتوای پیوست‌ها برای هر سؤال جدا اضافه می‌شوند و در این عدد نیستند. تعداد توکن تخمینی است."]</p>
+        </div>
+    </div>
+}
+
+@code {
+    static int Pct(int part, int total) => total <= 0 ? 0 : Math.Clamp((int)Math.Round(part * 100.0 / total), 1, 100);
+}

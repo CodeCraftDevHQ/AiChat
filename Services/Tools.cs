@@ -40,6 +40,8 @@ public class ToolSet
     public Func<ToolDef, JsonObject, Task<bool>>? Approve;
     /// <summary>Gets a line for the app log when a tool fails.</summary>
     public Action<string>? Log;
+    /// <summary>Called after every tool call with (name, arguments JSON, result): lets the app keep the call in the chat history.</summary>
+    public Action<string, string, string>? Record;
 
     public ToolDef? Find(string name) => Tools.FirstOrDefault(t => t.Name == name);
 
@@ -90,8 +92,16 @@ public class ToolSet
         catch { return new JsonObject(); }
     }
 
-    /// <summary>Runs a tool; problems become text for the model instead of exceptions.</summary>
+    /// <summary>Runs a tool and reports the call to <see cref="Record"/>.</summary>
     public async Task<string> ExecuteAsync(string name, string? argsJson, CancellationToken ct)
+    {
+        var result = await ExecuteCoreAsync(name, argsJson, ct);
+        try { Record?.Invoke(name, argsJson ?? "", result); } catch { }
+        return result;
+    }
+
+    /// <summary>Runs a tool; problems become text for the model instead of exceptions.</summary>
+    async Task<string> ExecuteCoreAsync(string name, string? argsJson, CancellationToken ct)
     {
         var tool = Find(name);
         if (tool == null) return $"Error: unknown tool '{name}'.";
@@ -160,6 +170,12 @@ public class ToolOptions
     public int MaxRounds { get; set; } = 5;
     /// <summary>A tool result is cut to this many characters.</summary>
     public int ResultChars { get; set; } = 6000;
+    /// <summary>Send the tool calls of earlier answers (with their results) back to the model, so follow-up messages and a model switch keep the facts.</summary>
+    public bool KeepInHistory { get; set; } = true;
+    /// <summary>Each kept result is cut to this many characters when it is sent again.</summary>
+    public int HistoryResultChars { get; set; } = 1500;
+    /// <summary>All kept tool logs together are limited to this many characters per request (newest first).</summary>
+    public int HistoryBudgetChars { get; set; } = 12000;
     /// <summary>Show a "🔧" line for every call inside the answer.</summary>
     public bool ShowCalls { get; set; } = true;
     /// <summary>Ask the user before a tool runs: 0 = never, 1 = only tools that send something to the internet (search, read page), 2 = every tool.</summary>

@@ -1263,7 +1263,13 @@ public partial class ChatState
             var gen = WithGen(provider, conv);
             gen.Tools = null;
             if (!provider.IsGenerator)
-                system = await PrepareToolsAsync(conv, gen, project, system, new List<KnowledgeHit>(), ct); // the second model gets the same tools
+            {
+                pair.Tools = null;
+                system = await PrepareToolsAsync(conv, gen, project, system, new List<KnowledgeHit>(), ct, r => AddToolRecord(pair, r)); // the second model gets the same tools
+            }
+            var keepB = ToolHistory.Apply(history, ToolOpts, pair.Model, t => ToolMarks.Strip(MarkdownRenderer.StripThink(t)));
+            history = keepB.History;
+            if (keepB.Note.Length > 0) system = string.Join("\n\n", new[] { system, keepB.Note }.Where(x => !string.IsNullOrWhiteSpace(x)));
             var impl = _factory.Create(gen.Type);
 
             async Task OnImage(string rawMime, byte[] data)
@@ -2691,6 +2697,7 @@ public partial class ChatState
         if (PromptsOpen) { ClosePrompts(); return true; }
         if (QuickModelOpen) { CloseQuickModel(); return true; }
         if (TagEditTarget != null) { CloseTagEdit(); return true; }
+        if (ContextTarget != null) { CloseContext(); return true; }
         if (TemplatePickerOpen) { CloseTemplatePicker(); return true; }
         if (Picker != null) { ClosePicker(); return true; }
         if (Viewer != null) { CloseViewer(); return true; }
@@ -3209,7 +3216,11 @@ public partial class ChatState
         provider = WithGen(provider, conv);
         var kbToolHits = new List<KnowledgeHit>();
         _toolAllowAll = false;
-        system = await PrepareToolsAsync(conv, provider, project, system, kbToolHits, ct);
+        reply.Tools = null;
+        system = await PrepareToolsAsync(conv, provider, project, system, kbToolHits, ct, r => AddToolRecord(reply, r));
+        var keep = ToolHistory.Apply(history, ToolOpts, reply.Model, t => ToolMarks.Strip(MarkdownRenderer.StripThink(t)));
+        history = keep.History;
+        if (keep.Note.Length > 0) system = string.Join("\n\n", new[] { system, keep.Note }.Where(x => !string.IsNullOrWhiteSpace(x)));
         if (project is { Files.Count: > 0 })
             history.Insert(0, new ChatMessage
             {
@@ -3362,14 +3373,22 @@ public partial class ChatState
         }
     }
 
+    static void AddToolRecord(ChatMessage m, ToolRecord r)
+    {
+        m.Tools ??= new List<ToolRecord>();
+        if (m.Tools.Count < ToolHistory.MaxRecordsPerMessage) m.Tools.Add(r);
+    }
+
     /// <summary>Gives the (already copied) provider its tools for this chat and returns the system prompt with the tool notes added.</summary>
-    async Task<string> PrepareToolsAsync(Conversation conv, ProviderConfig provider, Project? project, string system, List<KnowledgeHit> kbToolHits, CancellationToken ct)
+    async Task<string> PrepareToolsAsync(Conversation conv, ProviderConfig provider, Project? project, string system, List<KnowledgeHit> kbToolHits, CancellationToken ct, Action<ToolRecord>? onRecord = null)
     {
         if (ToolsApply(provider, PersonaOf(conv), conv.Tools))
         {
             provider.Tools = BuiltInTools.Build(ToolOpts, Search, SearchEngine, SearchKey, SearchBaseUrl, SearchOpts, null, MemoryTools(conv));
             provider.Tools.Approve = (tool, args) => ApproveToolAsync(tool, args, ct);
             provider.Tools.Log = m => _log.Warn(m);
+            if (onRecord != null && ToolOpts.KeepInHistory)
+                provider.Tools.Record = (n, a, r) => onRecord(ToolHistory.MakeRecord(n, a, r));
             if (ToolOpts.McpEnabled && McpServers.Count > 0)
                 provider.Tools.Tools.AddRange(await BuildMcpToolsAsync(ct));
             if (ToolOpts.CustomEnabled && CustomTools.Count > 0)
