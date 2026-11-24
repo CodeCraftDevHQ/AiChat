@@ -778,7 +778,7 @@ public partial class ChatState
         var cut = SummaryHelper.NextCut(messages.Select(m => m.Role).ToList(), upTo, o.KeepLast);
         if (cut <= upTo) return false;
 
-        string TextOf(ChatMessage m) => SummaryHelper.MessageText(m.Role, ToolMarks.Strip(MarkdownRenderer.StripThink(m.Content)), m.Attachments.Select(a => a.Name));
+        string TextOf(ChatMessage m) => SummaryHelper.MessageText(m.Role, ToolMarks.Strip(MarkdownRenderer.StripThink(m.Content)) + (ToolOpts.KeepInHistory && m.Tools is { Count: > 0 } ? "\n" + ToolHistory.Compact(m.Tools) : ""), m.Attachments.Select(a => a.Name));
         if (!force &&
             !SummaryHelper.IsTooLong(conv.Summary, messages.Skip(upTo).Select(m => m.Content), o.TriggerTokens))
             return false;
@@ -3397,6 +3397,8 @@ public partial class ChatState
                 provider.Tools.Tools.Add(KnowledgeTool(project, kbToolHits));
             if (project != null && project.Knowledge.ChatTools)
                 provider.Tools.Tools.AddRange(ChatTools(project, conv, kbToolHits));
+            if (ToolOpts.AllChats)
+                provider.Tools.Tools.AddRange(AllChatTools(conv, kbToolHits));
             if (project != null && project.Knowledge.FolderTools)
             {
                 var ft = FolderTools(project).ToList();

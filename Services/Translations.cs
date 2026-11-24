@@ -1031,5 +1031,6 @@ public static class Translations
         ["نتیجه‌ی ابزارهای پاسخ‌های قبلی هم برای مدل فرستاده شود (برای ادامه‌ی کار و عوض کردن مدل)"] = "Also send the tool results of earlier answers to the model (to continue work and when switching models)",
         ["حداکثر طول هر نتیجه در تاریخچه (نویسه)"] = "Maximum length of each result in the history (characters)",
         ["حداکثر مجموع نتیجه‌های ابزار در هر درخواست (نویسه)"] = "Maximum total of tool results per request (characters)",
+        ["مدل بتواند همه‌ی گفتگوهای دیگر را فهرست، جستجو و بخواند (ابزار؛ پیش‌فرض خاموش)"] = "Let the model list, search and read all other chats (tool; off by default)",
     };
 }

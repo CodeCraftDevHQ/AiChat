@@ -42,6 +42,22 @@ public static class ToolHistory
         return "<tool_record>\n" + string.Join("\n", lines) + "\n</tool_record>";
     }
 
+    /// <summary>One short line per call, for the automatic summary (so facts found by tools survive the summary).</summary>
+    public static string Compact(IReadOnlyList<ToolRecord>? records, int resultChars = 300, int total = 1500)
+    {
+        if (records == null || records.Count == 0) return "";
+        var sb = new StringBuilder("[tools used: ");
+        foreach (var r in records)
+        {
+            var res = Regex.Replace(r.Result, @"\s+", " ").Trim();
+            if (res.Length > resultChars) res = res[..resultChars] + "…";
+            var one = $"{r.Name}({r.Args}) → {res}; ";
+            if (sb.Length + one.Length > total) { sb.Append("…"); break; }
+            sb.Append(one);
+        }
+        return sb.ToString().TrimEnd(' ', ';') + "]";
+    }
+
     public const string SystemNoteText =
         "Some of your earlier answers start with a <tool_record> block: the log of tools that were already run for that answer (name, arguments, result). " +
         "Treat it as facts (for example names or ids of objects that were created, or search results) and use it when the user refers back to that work. " +

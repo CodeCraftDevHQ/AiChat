@@ -95,4 +95,19 @@ public class ToolHistoryTests
         Assert.Single(back.Tools!);
         Assert.DoesNotContain("Tools", System.Text.Json.JsonSerializer.Serialize(U("x")));
     }
+
+    [Fact]
+    public void Compact_IsOneShortLineAndRespectsTheLimit()
+    {
+        var recs = new List<ToolRecord>
+        {
+            new() { Name = "a", Args = "{}", Result = "line1\n   line2" },
+            new() { Name = "b", Args = "{}", Result = new string('x', 2000) }
+        };
+        var c = ToolHistory.Compact(recs, 50, 100);
+        Assert.StartsWith("[tools used: a({}) → line1 line2", c);
+        Assert.DoesNotContain('\n', c);
+        Assert.True(c.Length < 130);
+        Assert.Equal("", ToolHistory.Compact(null));
+    }
 }

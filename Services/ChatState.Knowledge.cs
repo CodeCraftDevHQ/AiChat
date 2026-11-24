@@ -354,6 +354,107 @@ public partial class ChatState
         };
     }
 
+    // ------------------------------------------------------------ all chats (opt-in)
+
+    List<Conversation> AllOtherChats(Conversation? current) =>
+        Conversations.Where(c => !ReferenceEquals(c, current) && c.Messages.Count > 0).OrderByDescending(c => c.Updated).ToList();
+
+    (string Sig, KnowledgeSearcher S)? _allChatIdx;
+
+    List<KnowledgeHit> SearchAllChats(Conversation? current, string query, int k)
+    {
+        var chats = AllOtherChats(current);
+        if (chats.Count == 0) return new();
+        var sig = string.Join(",", chats.Select(c => c.Id + ":" + c.Messages.Count + ":" + c.Updated.Ticks));
+        if (_allChatIdx is not { } cur || cur.Sig != sig)
+            _allChatIdx = (sig, new KnowledgeSearcher(KnowledgeChats.BuildIndex(chats, new KnowledgeOptions())));
+        return _allChatIdx.Value.S.Search(query, k);
+    }
+
+    /// <summary>Tools to find and read any other chat (Settings > Tools > "all chats").</summary>
+    IEnumerable<ToolDef> AllChatTools(Conversation conv, List<KnowledgeHit> sink)
+    {
+        if (AllOtherChats(conv).Count == 0) yield break;
+        var limit = Math.Clamp(ToolOpts.ResultChars, 1500, 50000) - 400;
+
+        yield return new ToolDef
+        {
+            Name = "list_chats",
+            Label = "All chats",
+            Description = "Lists the user's other chats (newest first): title, date, number of messages, project and tags. Optionally only chats with a tag or a word in the title. " +
+                          "Use it when the user refers to an earlier chat that is not in the current one.",
+            Parameters = new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject
+                {
+                    ["tag"] = new JsonObject { ["type"] = "string", ["description"] = "Only chats with this tag (optional)" },
+                    ["title_contains"] = new JsonObject { ["type"] = "string", ["description"] = "Only chats whose title contains this (optional)" }
+                }
+            },
+            Run = (a, _) =>
+            {
+                var chats = AllOtherChats(conv).AsEnumerable();
+                if (a["tag"]?.ToString() is { Length: > 0 } tag) chats = chats.Where(c => ChatTags.Has(c.Tags, tag));
+                if (a["title_contains"]?.ToString() is { Length: > 0 } tc)
+                {
+                    var q = SearchText.NormalizeQuery(tc);
+                    chats = chats.Where(c => SearchText.NormalizeQuery(c.Title).Contains(q));
+                }
+                var list = chats.Take(60).ToList();
+                if (list.Count == 0) return Task.FromResult("No matching chats.");
+                return Task.FromResult(string.Join("\n", list.Select((c, i) =>
+                    $"{i + 1}. {c.Title} — {c.Updated.ToLocalTime():yyyy-MM-dd HH:mm}, {c.Messages.Count} messages" +
+                    (Projects.FirstOrDefault(p => p.Id == c.ProjectId) is { } pr ? $", project: {pr.Name}" : "") +
+                    (c.Tags.Count > 0 ? ", tags: " + string.Join(", ", c.Tags) : ""))));
+            }
+        };
+        yield return new ToolDef
+        {
+            Name = "search_chats",
+            Label = "Search all chats",
+            Description = "Searches the text of all the user's other chats and returns matching passages with the chat title. Use it to find where something was discussed or decided earlier.",
+            Parameters = new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject { ["query"] = new JsonObject { ["type"] = "string", ["description"] = "What to look for" } },
+                ["required"] = new JsonArray("query")
+            },
+            Run = (a, _) =>
+            {
+                var hits = SearchAllChats(conv, a["query"]?.ToString() ?? "", 6);
+                if (hits.Count == 0) return Task.FromResult("No matching passages in the other chats.");
+                foreach (var h in hits) if (!sink.Any(x => x.Text == h.Text)) sink.Add(h);
+                return Task.FromResult(KnowledgePrompt.Context(hits, Math.Clamp(ToolOpts.ResultChars, 1500, 50000)));
+            }
+        };
+        yield return new ToolDef
+        {
+            Name = "read_chat",
+            Label = "Read chat",
+            Description = "Reads another chat of the user by its title (as in list_chats). Starts from the first message; pass from_message=N to continue where the previous part ended, or a negative number (e.g. -10) to read only the last messages.",
+            Parameters = new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject
+                {
+                    ["title"] = new JsonObject { ["type"] = "string", ["description"] = "Title of the chat (or a distinctive part of it)" },
+                    ["from_message"] = new JsonObject { ["type"] = "integer", ["description"] = "1-based message number to start from; negative = the last N messages. Default 1." }
+                },
+                ["required"] = new JsonArray("title")
+            },
+            Run = (a, _) =>
+            {
+                var (chat, err) = KnowledgeChats.Find(AllOtherChats(conv), a["title"]?.ToString() ?? "");
+                if (chat == null) return Task.FromResult(err ?? "Not found.");
+                var from = a["from_message"] is JsonNode n && int.TryParse(n.ToString(), out var f) ? f : 1;
+                var r = KnowledgeChats.Render(chat, from, limit);
+                var head = $"Chat \"{chat.Title}\": messages {r.First}-{r.Last} of {r.Total}." + (r.Last < r.Total ? $" Call again with from_message={r.Last + 1} for the rest." : " (end of the chat)");
+                return Task.FromResult(head + "\n\n" + r.Text);
+            }
+        };
+    }
+
     // ------------------------------------------------------------ the project folder (read-only, nothing outside of it)
 
     IEnumerable<ToolDef> FolderTools(Project p)

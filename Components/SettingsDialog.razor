@@ -538,6 +538,7 @@
                             <AppSelect Title="@L["پرسیدن قبل از اجرای ابزار"]" Value="@to.AskMode.ToString()" ValueChanged="v => ToolOpt(o => o.AskMode = int.TryParse(v, out var n) ? n : 0)"
                                        Options="@(new AppSelect.SelectOption[] { new("0", L["هرگز (خودکار اجرا شود)"]), new("1", L["فقط ابزارهای اینترنتی (جستجو و خواندن صفحه)"]), new("2", L["همه‌ی ابزارها"]) })" />
                                 <label id="set83" class="chk"><input type="checkbox" checked="@to.ShowCalls" @onchange="e => ToolOpt(o => o.ShowCalls = e.Value is true)" /> @L["هر استفاده از ابزار را داخل پاسخ نشان بده (🔧)"]</label>
+                                <label id="set313" class="chk"><input type="checkbox" checked="@to.AllChats" @onchange="e => ToolOpt(o => o.AllChats = e.Value is true)" /> @L["مدل بتواند همه‌ی گفتگوهای دیگر را فهرست، جستجو و بخواند (ابزار؛ پیش‌فرض خاموش)"]</label>
                                 <label id="set310" class="chk"><input type="checkbox" checked="@to.KeepInHistory" @onchange="e => ToolOpt(o => o.KeepInHistory = e.Value is true)" /> @L["نتیجه‌ی ابزارهای پاسخ‌های قبلی هم برای مدل فرستاده شود (برای ادامه‌ی کار و عوض کردن مدل)"]</label>
                                 @if (to.KeepInHistory)
                                 {

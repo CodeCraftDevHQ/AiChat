@@ -176,6 +176,8 @@ public class ToolOptions
     public int HistoryResultChars { get; set; } = 1500;
     /// <summary>All kept tool logs together are limited to this many characters per request (newest first).</summary>
     public int HistoryBudgetChars { get; set; } = 12000;
+    /// <summary>The model may list, search and read ALL other chats (off by default: other chats may hold private things).</summary>
+    public bool AllChats { get; set; }
     /// <summary>Show a "🔧" line for every call inside the answer.</summary>
     public bool ShowCalls { get; set; } = true;
     /// <summary>Ask the user before a tool runs: 0 = never, 1 = only tools that send something to the internet (search, read page), 2 = every tool.</summary>
