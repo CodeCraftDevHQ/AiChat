@@ -289,6 +289,10 @@
                             {
                                 <button @onclick="() => State.SetToolsEnabled(!State.ToolOpts.Enabled)">🔧 @L["ابزارها"]<span class="ck">@(State.ToolOpts.Enabled ? "✓" : "")</span></button>
                             }
+                            @if (State.ToolsAvailable)
+                            {
+                                <button @onclick="() => State.SetAgent(!State.AgentOn)">🤖 @L["حالت عامل (کار چندمرحله‌ای)"]<span class="ck">@(State.AgentOn ? "✓" : "")</span></button>
+                            }
                             <button @onclick="OpenPromptsFromMenu">📚 @L["کتابخانه‌ی پرامپت"]</button>
                             <button @onclick="OpenArenaFromMenu">🆚 @L["چت همزمان با دو مدل"]<span class="ck">@(State.ArenaOn ? "✓" : "")</span></button>
                             <button @onclick="OpenCompareFromMenu">⚖️ @L["مقایسه‌ی دو مدل"]</button>

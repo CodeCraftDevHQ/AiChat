@@ -73,6 +73,23 @@
                     <div class="md">@((MarkupString)Message.Html)</div>
                 }
 
+                @if (Message.Plan is { Count: > 0 } plan)
+                {
+                    var (pd, pt) = AgentPlan.Progress(plan);
+                    <div class="plan-card" dir="auto">
+                        <div class="plan-head">🤖 @L["برنامه‌ی کار"] <span class="muted">@pd / @pt</span></div>
+                        <div class="plan-bar"><span style="width:@(pt == 0 ? 0 : pd * 100 / pt)%"></span></div>
+                        @foreach (var st in plan)
+                        {
+                            <div class="plan-step @st.Status">@AgentPlan.Icon(st.Status) <span>@st.Title</span></div>
+                        }
+                        @if (IsLast && !Streaming && AgentPlan.HasUnfinished(plan))
+                        {
+                            <button class="btn sm" @onclick="State.ContinuePlanAsync">▶ @L["ادامه‌ی مراحل باقی‌مانده"]</button>
+                        }
+                    </div>
+                }
+
                 @if (Message.Attachments.Count > 0)
                 {
                     <div class="att-row start">

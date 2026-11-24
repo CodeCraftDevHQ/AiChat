@@ -167,6 +167,7 @@ public partial class ChatState
     /// <summary>Copies the draft template's settings into the chat that was just created.</summary>
     void ApplyTemplateDraft(Conversation? c)
     {
+        ApplyDraftAgent(c);
         if (c == null || _draftTemplate == null) return;
         ChatTags.Apply(_draftTemplate, c);
         _draftTemplate = null;

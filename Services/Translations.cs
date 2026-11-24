@@ -1037,5 +1037,17 @@ public static class Translations
         ["شاخه‌ای از"] = "Branch of",
         ["{0} پیام اول کپی شده"] = "first {0} messages copied",
         ["رفتن به گفتگوی اصلی"] = "Go to the original chat",
+        ["حالت عامل به ابزار نیاز دارد؛ این API ابزار را پشتیبانی نمی‌کند."] = "Agent mode needs tools; this API does not support tools.",
+        ["حالت عامل روشن شد"] = "Agent mode on",
+        ["حالت عامل خاموش شد"] = "Agent mode off",
+        ["برنامه‌ی کار پیشنهادی مدل:"] = "The model's proposed plan:",
+        ["برنامه‌ی کار"] = "Plan",
+        ["ادامه‌ی مراحل باقی‌مانده"] = "Continue the remaining steps",
+        ["حالت عامل (کار چندمرحله‌ای)"] = "Agent mode (multi-step work)",
+        ["حالت عامل"] = "Agent mode",
+        ["با روشن کردن «حالت عامل» از منوی کادر چت، مدل کار را مرحله‌به‌مرحله انجام می‌دهد: اول برنامه می‌نویسد، بعد با ابزارها جلو می‌رود و وضعیت مراحل را زیر پاسخ نشان می‌دهد. برای ایمنی، «پرسیدن قبل از اجرای ابزار» را روشن نگه دارید."] = "With “Agent mode” turned on in the composer menu, the model works step by step: it writes a plan first, then uses tools, and the status of the steps is shown under the answer. For safety keep “Ask before running a tool” on.",
+        ["حداکثر دفعات استفاده از ابزار در یک پاسخ (حالت عامل)"] = "Maximum tool uses in one answer (agent mode)",
+        ["اولین برنامه‌ی هر گفتگو را قبل از شروع کار به من نشان بده و تأیید بگیر"] = "Show me the first plan of every chat and ask for approval before work starts",
+        ["دستور اضافه برای حالت عامل (اختیاری)"] = "Extra instruction for agent mode (optional)",
     };
 }

@@ -981,3 +981,12 @@ details.toolbox > .toollist { display: flex; flex-direction: column; gap: 4px; }
 .ctx-bar span { display: block; height: 100%; background: var(--accent); }
 .ctx-total { border-top: 1px solid var(--border); padding-top: 8px; font-weight: 600; }
 .branch-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 12px; padding: 8px 12px; border: 1px dashed var(--border); border-radius: 10px; font-size: 13px; color: var(--muted); }
+.plan-card { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--hover, rgba(127,127,127,.07)); }
+.plan-head { font-weight: 600; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+.plan-bar { height: 4px; border-radius: 2px; background: var(--border); margin-bottom: 8px; overflow: hidden; }
+.plan-bar span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.plan-step { display: flex; gap: 6px; padding: 2px 0; font-size: 14px; }
+.plan-step.done { opacity: .7; }
+.plan-step.failed span { text-decoration: line-through; }
+.plan-step.in_progress { font-weight: 600; }
+.plan-card .btn { margin-top: 8px; }

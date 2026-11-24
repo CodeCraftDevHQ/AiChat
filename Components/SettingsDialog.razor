@@ -550,6 +550,16 @@
                             </details>
 
                             <details class="adv-search">
+                                <summary id="set320">🤖 @L["حالت عامل"]</summary>
+                                <p class="muted small">@L["با روشن کردن «حالت عامل» از منوی کادر چت، مدل کار را مرحله‌به‌مرحله انجام می‌دهد: اول برنامه می‌نویسد، بعد با ابزارها جلو می‌رود و وضعیت مراحل را زیر پاسخ نشان می‌دهد. برای ایمنی، «پرسیدن قبل از اجرای ابزار» را روشن نگه دارید."]</p>
+                                <label id="set321" class="lbl">@L["حداکثر دفعات استفاده از ابزار در یک پاسخ (حالت عامل)"]: @to.AgentRounds</label>
+                                <input type="range" class="range" min="5" max="100" step="5" value="@to.AgentRounds" @oninput="e => ToolOpt(o => o.AgentRounds = ToInt(e))" />
+                                <label id="set322" class="chk"><input type="checkbox" checked="@to.AgentApprovePlan" @onchange="e => ToolOpt(o => o.AgentApprovePlan = e.Value is true)" /> @L["اولین برنامه‌ی هر گفتگو را قبل از شروع کار به من نشان بده و تأیید بگیر"]</label>
+                                <label id="set323" class="lbl">@L["دستور اضافه برای حالت عامل (اختیاری)"]</label>
+                                <textarea class="inp" rows="3" dir="auto" value="@to.AgentPrompt" @oninput="e => ToolOpt(o => o.AgentPrompt = e.Value?.ToString() ?? string.Empty)"></textarea>
+                            </details>
+
+                            <details class="adv-search">
                                 <summary id="set84">@L["دستور اضافه برای مدل"]</summary>
                                 <label id="set85" class="lbl">@L["دستور اضافه برای مدل هنگام فعال بودن ابزارها (اختیاری)"]</label>
                             <textarea class="inp" rows="3" dir="auto" placeholder="@L["مثلاً: برای اخبار و قیمت‌ها حتماً جستجو کن."]" value="@to.ExtraPrompt" @onchange="e => ToolOpt(o => o.ExtraPrompt = e.Value?.ToString() ?? string.Empty)"></textarea>

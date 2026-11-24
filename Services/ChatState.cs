@@ -2917,6 +2917,7 @@ public partial class ChatState
         DraftProjectId = null;
         DraftPersonaId = null;
         _draftTemplate = null;
+        _draftAgent = false;
         if (IsNarrow) SidebarOpen = false;
         Notify();
     }
@@ -3217,7 +3218,8 @@ public partial class ChatState
         var kbToolHits = new List<KnowledgeHit>();
         _toolAllowAll = false;
         reply.Tools = null;
-        system = await PrepareToolsAsync(conv, provider, project, system, kbToolHits, ct, r => AddToolRecord(reply, r));
+        reply.Plan = null;
+        system = await PrepareToolsAsync(conv, provider, project, system, kbToolHits, ct, r => AddToolRecord(reply, r), reply);
         var keep = ToolHistory.Apply(history, ToolOpts, reply.Model, t => ToolMarks.Strip(MarkdownRenderer.StripThink(t)));
         history = keep.History;
         if (keep.Note.Length > 0) system = string.Join("\n\n", new[] { system, keep.Note }.Where(x => !string.IsNullOrWhiteSpace(x)));
@@ -3380,9 +3382,10 @@ public partial class ChatState
     }
 
     /// <summary>Gives the (already copied) provider its tools for this chat and returns the system prompt with the tool notes added.</summary>
-    async Task<string> PrepareToolsAsync(Conversation conv, ProviderConfig provider, Project? project, string system, List<KnowledgeHit> kbToolHits, CancellationToken ct, Action<ToolRecord>? onRecord = null)
+    async Task<string> PrepareToolsAsync(Conversation conv, ProviderConfig provider, Project? project, string system, List<KnowledgeHit> kbToolHits, CancellationToken ct, Action<ToolRecord>? onRecord = null, ChatMessage? agentTarget = null)
     {
-        if (ToolsApply(provider, PersonaOf(conv), conv.Tools))
+        var agent = conv.Agent && agentTarget != null;
+        if (ToolsApply(provider, PersonaOf(conv), agent ? true : conv.Tools))
         {
             provider.Tools = BuiltInTools.Build(ToolOpts, Search, SearchEngine, SearchKey, SearchBaseUrl, SearchOpts, null, MemoryTools(conv));
             provider.Tools.Approve = (tool, args) => ApproveToolAsync(tool, args, ct);
@@ -3407,6 +3410,13 @@ public partial class ChatState
                     provider.Tools.Tools.AddRange(ft);
                     system = string.Join("\n\n", new[] { system, "The project has a folder of documents. Read its files only with list_project_folder / read_project_file; do not use code execution to reach files outside of what the user asked." }.Where(x => !string.IsNullOrWhiteSpace(x)));
                 }
+            }
+            if (agent && provider.Tools.Tools.Count > 0)
+            {
+                provider.Tools.Tools.Add(PlanTool(conv, agentTarget!));
+                provider.Tools.MaxRounds = Math.Max(provider.Tools.MaxRounds, Math.Clamp(ToolOpts.AgentRounds, 1, 100));
+                var lastPlan = conv.Messages.TakeWhile(m => !ReferenceEquals(m, agentTarget)).LastOrDefault(m => m.Role == "assistant" && m.Plan != null)?.Plan;
+                system = string.Join("\n\n", new[] { system, AgentPlan.SystemNote(lastPlan, ToolOpts.AgentPrompt) }.Where(x => !string.IsNullOrWhiteSpace(x)));
             }
             if (provider.Tools.Tools.Count == 0) provider.Tools = null;
             else if (!string.IsNullOrWhiteSpace(ToolOpts.ExtraPrompt))

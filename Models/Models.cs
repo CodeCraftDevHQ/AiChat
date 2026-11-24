@@ -168,6 +168,10 @@ public class ChatMessage
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<ToolRecord>? Tools { get; set; }
 
+    /// <summary>Agent mode: the checklist the model kept up to date while writing this answer.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<PlanStep>? Plan { get; set; }
+
     public string Role { get; set; } = "user"; // "user" | "assistant"
     public string Content { get; set; } = "";
     public List<Attachment> Attachments { get; set; } = new();
@@ -274,6 +278,9 @@ public class Conversation
     /// <summary>Settings of this chat only (null = none).</summary>
     public GenSettings? Gen { get; set; }
 
+    /// <summary>Agent mode: more tool rounds, a plan the model keeps up to date, no questions between steps.</summary>
+    public bool Agent { get; set; }
+
     /// <summary>Set when this chat is a branch: the chat it was made from, its title at that time and the number of messages that were copied.</summary>
     public string? ParentId { get; set; }
     public string? ParentTitle { get; set; }
@@ -368,4 +375,11 @@ public class ToolRecord
     public string Name { get; set; } = "";
     public string Args { get; set; } = "";
     public string Result { get; set; } = "";
+}
+
+/// <summary>One line of an agent plan. Status: pending | in_progress | done | failed.</summary>
+public class PlanStep
+{
+    public string Title { get; set; } = "";
+    public string Status { get; set; } = "pending";
 }

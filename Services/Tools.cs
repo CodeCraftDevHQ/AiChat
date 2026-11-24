@@ -178,6 +178,12 @@ public class ToolOptions
     public int HistoryBudgetChars { get; set; } = 12000;
     /// <summary>The model may list, search and read ALL other chats (off by default: other chats may hold private things).</summary>
     public bool AllChats { get; set; }
+    /// <summary>Agent mode: how many tool rounds one answer may use.</summary>
+    public int AgentRounds { get; set; } = 25;
+    /// <summary>Agent mode: show the first plan and ask before the work starts.</summary>
+    public bool AgentApprovePlan { get; set; } = true;
+    /// <summary>Agent mode: extra instruction (empty = none).</summary>
+    public string AgentPrompt { get; set; } = "";
     /// <summary>Show a "🔧" line for every call inside the answer.</summary>
     public bool ShowCalls { get; set; } = true;
     /// <summary>Ask the user before a tool runs: 0 = never, 1 = only tools that send something to the internet (search, read page), 2 = every tool.</summary>
