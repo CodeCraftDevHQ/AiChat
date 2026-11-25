@@ -1,0 +1,80 @@
+@inherits StateComponent
+
+<p class="muted small">@L["دو دستگاه (مثلاً ویندوز و اندروید) را با یک فایل رمزنگاری‌شده روی سرور WebDAV (مثل Nextcloud) یا با فایل دستی هماهنگ نگه دارید. گفتگوها و حافظه‌ی بلندمدت ادغام می‌شوند؛ نسخه‌ی تازه‌تر هر گفتگو می‌ماند و حذف‌ها هم منتقل می‌شوند. کلیدهای API، تنظیمات و فایل‌های پیوست منتقل نمی‌شوند."]</p>
+
+<label id="set340" class="lbl">@L["آدرس فایل روی WebDAV"]</label>
+<input class="inp" dir="ltr" placeholder="https://example.com/remote.php/dav/files/me/aichat.aisync" value="@_url" @oninput="e => _url = e.Value?.ToString() ?? string.Empty" />
+<input class="inp" dir="ltr" placeholder="@L["نام کاربری (اختیاری)"]" value="@_user" @oninput="e => _user = e.Value?.ToString() ?? string.Empty" />
+<input class="inp" dir="ltr" type="password" placeholder="@L["رمز WebDAV (یا رمز برنامه)"]" value="@_pass" @oninput="e => _pass = e.Value?.ToString() ?? string.Empty" />
+
+<label id="set341" class="lbl">@L["رمز همگام‌سازی"]</label>
+<p class="muted small">@L["فایل با این رمز رمزنگاری می‌شود و روی هر دو دستگاه باید یکی باشد. اگر گم شود، فایل قابل بازیابی نیست."]</p>
+<input class="inp" dir="ltr" type="password" value="@_phrase" @oninput="e => _phrase = e.Value?.ToString() ?? string.Empty" />
+
+<label id="set342" class="chk"><input type="checkbox" checked="@_auto" @onchange="e => _auto = e.Value is true" /> @L["همگام‌سازی خودکار (هنگام باز شدن برنامه و کمی بعد از هر تغییر)"]</label>
+
+<div class="row-btns">
+    <button class="btn" @onclick="SaveCfg">@L["ذخیره"]</button>
+    <button id="set343" class="primary" disabled="@State.SyncBusy" @onclick="SyncNow">🔄 @L["همگام‌سازی همین حالا"]</button>
+</div>
+@if (State.SyncStatus != null)
+{
+    <p class="status" dir="auto">@State.SyncStatus</p>
+}
+@if (State.SyncLast != null)
+{
+    <p class="muted small">@L["آخرین همگام‌سازی:"] @State.SyncLast.Value.ToLocalTime().ToString("g")</p>
+}
+
+<label id="set344" class="lbl">@L["بدون سرور: فایل دستی"]</label>
+<p class="muted small">@L["یک فایل همگام‌سازی بسازید و با هر راهی (Google Drive، Syncthing، ایمیل...) به دستگاه دیگر ببرید؛ آنجا «ادغام از فایل» را بزنید. رمز باید یکی باشد."]</p>
+<div class="row-btns">
+    <button class="btn" @onclick="Export">@L["ساخت فایل همگام‌سازی"]</button>
+    <button class="btn" @onclick="Import">@L["ادغام از فایل"]</button>
+</div>
+
+@code {
+    string _url = "", _user = "", _pass = "", _phrase = "";
+    bool _auto;
+    bool _init;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Load();
+    }
+
+    void Load()
+    {
+        if (_init) return;
+        _init = true;
+        _url = State.SyncUrl; _user = State.SyncUser; _pass = State.SyncPassword; _phrase = State.SyncPassphrase; _auto = State.SyncAuto;
+    }
+
+    void SaveCfg() => State.SetSyncConfig(_url, _user, _pass, _phrase, _auto);
+
+    async Task SyncNow()
+    {
+        SaveCfg();
+        await State.SyncNowAsync();
+    }
+
+    async Task Export()
+    {
+        SaveCfg();
+        await State.ExportSyncFileAsync();
+    }
+
+    async Task Import()
+    {
+        SaveCfg();
+        try
+        {
+            var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = L["انتخاب فایل همگام‌سازی"] });
+            if (file == null) return;
+            await using var stream = await file.OpenReadAsync();
+            await State.ImportSyncFileAsync(stream);
+        }
+        catch (Exception ex) { await State.ReportSyncErrorAsync(ex.Message); }
+    }
+}

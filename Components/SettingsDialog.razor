@@ -571,6 +571,10 @@
                             <button class="btn sm" style="margin-top:10px" @onclick="State.ResetToolOpts">@L["بازنشانی"]</button>
                             break;
 
+                        case "sync":
+                            <SyncSettings />
+                            break;
+
                         case "agents":
                             <AgentsSettings />
                             break;
@@ -944,6 +948,7 @@ else if (_dlg == 2)
         new SectionItem("general", L["عمومی"]),
         new SectionItem("appearance", L["ظاهر"]),
         new SectionItem("favmodels", L["مدل‌های محبوب و پرامپت مدل‌ها"]),
+        new SectionItem("sync", L["همگام‌سازی دستگاه‌ها"]),
         new SectionItem("agents", L["عامل‌های من"]),
         new SectionItem("templates", L["قالب‌ها و برچسب‌های گفتگو"]),
         new SectionItem("keys", L["میانبرهای صفحه‌کلید"]),

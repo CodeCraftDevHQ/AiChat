@@ -49,6 +49,8 @@ public class StorageService
     public Task<string> LoadSearchKeyAsync() => GetSecretAsync("websearch");
     public Task SaveLocalTokenAsync(string token) => SetSecretAsync("localserver", token);
     public Task<string> LoadLocalTokenAsync() => GetSecretAsync("localserver");
+    public Task SaveSyncSecretAsync(string kind, string value) => SetSecretAsync("sync-" + kind, value);
+    public Task<string> LoadSyncSecretAsync(string kind) => GetSecretAsync("sync-" + kind);
     public Task SaveVoiceKeyAsync(string kind, string key) => SetSecretAsync("voice-" + kind, key);
     public Task<string> LoadVoiceKeyAsync(string kind) => GetSecretAsync("voice-" + kind);
 

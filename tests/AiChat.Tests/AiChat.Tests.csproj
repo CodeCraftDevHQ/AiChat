@@ -49,6 +49,7 @@
 		<Compile Include="..\..\Services\AgentPlan.cs" Link="App\AgentPlan.cs" />
 		<Compile Include="..\..\Services\AgentProfiles.cs" Link="App\AgentProfiles.cs" />
 		<Compile Include="..\..\Services\CanvasHelper.cs" Link="App\CanvasHelper.cs" />
+		<Compile Include="..\..\Services\SyncCore.cs" Link="App\SyncCore.cs" />
 		<Compile Include="..\..\Services\BranchHelper.cs" Link="App\BranchHelper.cs" />
 		<Compile Include="..\..\Services\ToolHistory.cs" Link="App\ToolHistory.cs" />
 		<Compile Include="..\..\Services\CustomTools.cs" Link="App\CustomTools.cs" />

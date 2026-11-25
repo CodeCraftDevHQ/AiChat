@@ -512,10 +512,12 @@ public partial class ChatState
         foreach (var c in items)
         {
             Conversations.Remove(c);
+            RecordDeleted("chat", c.Id);
             _storage.DeleteAttachments(AllAttachments(c.Messages).ToList());
         }
         Notify();
         await _storage.SaveConversationsAsync(Conversations);
+        ScheduleSync();
     }
 
     public void NewChatInProject(string projectId)
@@ -605,6 +607,7 @@ public partial class ChatState
         Conversations = (await _storage.LoadConversationsAsync() ?? new())
             .OrderByDescending(c => c.Updated).ToList();
 
+        await LoadSyncAsync();
         L.SetLanguage(Preferences.Default.Get("lang", "fa"));
         Theme = Preferences.Default.Get("theme", "system");
         UiFontSize = Preferences.Default.Get("ui_fs", 16);
@@ -873,12 +876,14 @@ public partial class ChatState
     public async Task DeleteMemoryAsync(MemoryItem item)
     {
         Memory.Remove(item);
+        RecordDeleted("mem", item.Id);
         Notify();
         await SaveMemoryAsync();
     }
 
     public async Task ClearMemoryAsync()
     {
+        foreach (var m in Memory) RecordDeleted("mem", m.Id);
         Memory.Clear();
         Notify();
         await SaveMemoryAsync();
@@ -3058,9 +3063,11 @@ public partial class ChatState
     {
         if (Active == c) { Stop(); Active = null; }
         Conversations.Remove(c);
+        RecordDeleted("chat", c.Id);
         _storage.DeleteAttachments(AllAttachments(c.Messages).ToList());
         Notify();
         await _storage.SaveConversationsAsync(Conversations);
+        ScheduleSync();
     }
 
     public async Task ClearAllConversationsAsync()
@@ -3070,9 +3077,11 @@ public partial class ChatState
         _storage.DeleteAttachments(AllAttachments(Conversations.SelectMany(c => c.Messages)).ToList());
         _storage.DeleteAttachments(Pending);
         Pending.Clear();
+        foreach (var c in Conversations) RecordDeleted("chat", c.Id);
         Conversations.Clear();
         Notify();
         await _storage.SaveConversationsAsync(Conversations);
+        ScheduleSync();
     }
 
     // ------------------------------------------------------------ sending
@@ -3371,6 +3380,7 @@ public partial class ChatState
             }
 
             conv.Updated = DateTime.UtcNow;
+            ScheduleSync();
             if (Conversations.Remove(conv)) Conversations.Insert(0, conv);
 
             Notify();

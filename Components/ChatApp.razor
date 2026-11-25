@@ -586,7 +586,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        try { await State.InitAsync(); }
+        try { await State.InitAsync(); State.SyncOnStart(); }
         finally { State.MarkReady(); }
     }
 
