@@ -638,6 +638,7 @@ public partial class ChatState
         catch { SearchOpts = new(); }
         LoadMemoryOpts();
         LoadSummaryOpts();
+        LoadEconomy();
         LoadVoiceOpts();
         LoadStyleAndKeys();
         LoadModelFav();
@@ -1263,6 +1264,8 @@ public partial class ChatState
         {
             var history = CompareHelper.ArenaHistory(conv.Messages.TakeWhile(m => !ReferenceEquals(m, reply)));
             var project = ProjectOf(conv);
+            var pw = ApplyWindow(conv, history, 0, false);
+            history = pw.History;
             if (project is { Files.Count: > 0 })
                 history.Insert(0, new ChatMessage { Role = "user", Content = "(Reference files of this project)", Attachments = project.Files });
             var system = BuildSystem(provider, project, conv, model);
@@ -1274,7 +1277,7 @@ public partial class ChatState
                 system = await PrepareToolsAsync(conv, gen, project, system, new List<KnowledgeHit>(), ct, r => AddToolRecord(pair, r)); // the second model gets the same tools
             }
             var keepB = ToolHistory.Apply(history, ToolOpts, pair.Model, t => ToolMarks.Strip(MarkdownRenderer.StripThink(t)));
-            history = keepB.History;
+            history = ApplyLateTrim(keepB.History);
             if (keepB.Note.Length > 0) system = string.Join("\n\n", new[] { system, keepB.Note }.Where(x => !string.IsNullOrWhiteSpace(x)));
             var impl = _factory.Create(gen.Type);
 
@@ -3257,11 +3260,16 @@ public partial class ChatState
             catch (Exception ex) { _log.Warn("Summary failed: " + ex.Message); }
             finally { GenStatus = null; }
         }
+        var summaryOffset = 0;
         if (conv.SummaryUpTo > 0 && !string.IsNullOrWhiteSpace(conv.Summary) && conv.SummaryUpTo <= history.Count)
         {
+            summaryOffset = conv.SummaryUpTo;
             history = history.Skip(conv.SummaryUpTo).ToList();
             system = string.Join("\n\n", new[] { system, SummaryHelper.SystemNote(conv.Summary) }.Where(x => !string.IsNullOrWhiteSpace(x)));
         }
+        var windowed = ApplyWindow(conv, history, summaryOffset, true);
+        history = windowed.History;
+        if (windowed.Omitted > 0) system = string.Join("\n\n", new[] { system, ContextTrim.OmittedNote(summaryOffset + windowed.Omitted) }.Where(x => !string.IsNullOrWhiteSpace(x)));
 
         provider = WithGen(provider, conv);
         var kbToolHits = new List<KnowledgeHit>();
@@ -3270,7 +3278,7 @@ public partial class ChatState
         reply.Plan = null;
         system = await PrepareToolsAsync(conv, provider, project, system, kbToolHits, ct, r => AddToolRecord(reply, r), reply);
         var keep = ToolHistory.Apply(history, ToolOpts, reply.Model, t => ToolMarks.Strip(MarkdownRenderer.StripThink(t)));
-        history = keep.History;
+        history = ApplyLateTrim(keep.History);
         if (keep.Note.Length > 0) system = string.Join("\n\n", new[] { system, keep.Note }.Where(x => !string.IsNullOrWhiteSpace(x)));
         if (project is { Files.Count: > 0 })
             history.Insert(0, new ChatMessage

@@ -20,6 +20,7 @@ public static partial class SettingsIndex
         ("answer", "پاسخ مدل", "temperature top_p max tokens thinking reasoning stream دما فکر کردن طول پاسخ"),
         ("search", "جستجو در وب", "web search internet duckduckgo brave searxng google سرچ اینترنت موتور جستجو"),
         ("memory", "حافظه", "long-term memory remember حافظه‌ی بلندمدت یادآوری"),
+        ("economy", "صرفه‌جویی در توکن", "token saving economy window context attachments slow free api cost cache توکن صرفه جویی حجم کند رایگان پنجره تاریخچه"),
         ("summary", "خلاصه‌سازی گفتگو", "summarize summary long chat context خلاصه گفتگوی طولانی"),
         ("personas", "شخصیت‌ها", "persona role character agent نقش شخصیت"),
         ("prompts", "کتابخانه‌ی پرامپت", "prompt library shortcuts slash command قالب دستور میانبر"),

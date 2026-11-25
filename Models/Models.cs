@@ -280,6 +280,8 @@ public class Conversation
 
     /// <summary>Agent mode: more tool rounds, a plan the model keeps up to date, no questions between steps.</summary>
     public bool Agent { get; set; }
+    /// <summary>Token saving: the messages before this index are not sent (see Settings > Token saving).</summary>
+    public int WindowStart { get; set; }
     /// <summary>The custom agent (profile id) used in agent mode; null = plain agent mode.</summary>
     public string? AgentId { get; set; }
 

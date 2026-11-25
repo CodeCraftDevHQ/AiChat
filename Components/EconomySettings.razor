@@ -1,0 +1,45 @@
+@inherits StateComponent
+
+<p class="muted small">@L["API ها حافظه ندارند: در هر پیام کل گفتگو از اول دوباره فرستاده می‌شود (دستور سیستمی، حافظه، تعریف ابزارها، همه‌ی پیام‌های قبلی با پیوست‌ها و نتیجه‌ی ابزارها). هرچه این حجم بزرگ‌تر باشد، API های رایگان کندتر جواب می‌دهند. این گزینه‌ها فقط چیزی را که به مدل فرستاده می‌شود کوچک می‌کنند؛ گفتگو در برنامه کامل می‌ماند."]</p>
+
+<label id="set360" class="chk"><input type="checkbox" checked="@State.EconomyPresetOn" @onchange="e => State.SetEconomyPreset(e.Value is true)" /> <b>@L["حالت صرفه‌جویی (پیشنهادی برای API های کند)"]</b></label>
+<p class="muted small">@L["یک کلید برای همه‌ی گزینه‌های پایین: پنجره‌ی ۶۰۰۰ توکن، پیوست فقط در ۲ پیام آخر، کوتاه کردن پیام‌های قدیمیِ بلند و نتایج کوتاه‌تر ابزارها."]</p>
+
+<label id="set361" class="lbl">@L["پنجره‌ی تاریخچه (توکن تقریبی، 0 = خاموش)"]</label>
+<input class="inp" type="number" min="0" max="500000" step="500" value="@State.Econ.WindowTokens" @onchange="OnWindow" />
+<p class="muted small">@L["وقتی گفتگو از این حد بلندتر شود، قدیمی‌ترین پیام‌ها دیگر فرستاده نمی‌شوند (تا حدود ۷۰٪ حد). برخلاف خلاصه‌سازی، درخواست اضافه‌ای نمی‌سازد و کند نیست؛ ولی مدل جزئیات پیام‌های حذف‌شده را نمی‌داند."]</p>
+
+<label id="set362" class="lbl">@L["پیوست‌ها فقط در این تعداد پیام آخرِ شما (0 = همه)"]</label>
+<input class="inp" type="number" min="0" max="50" value="@State.Econ.AttachKeep" @onchange="OnAttach" />
+<p class="muted small">@L["عکس و فایل در هر پیام دوباره فرستاده می‌شوند و سنگین‌ترین بخش‌اند. برای پیام‌های قدیمی‌تر فقط نام فایل می‌ماند."]</p>
+
+<label id="set363" class="lbl">@L["کوتاه کردن پیام‌های قدیمیِ بلند به این تعداد نویسه (0 = خاموش)"]</label>
+<input class="inp" type="number" min="0" max="100000" step="100" value="@State.Econ.OldMessageChars" @onchange="OnCut" />
+<p class="muted small">@L["مثلاً کدهای طولانیِ پاسخ‌های قبلی: ابتدا و انتها می‌ماند و وسطش حذف می‌شود. ۴ پیام آخر هیچ‌وقت کوتاه نمی‌شوند."]</p>
+
+<label id="set364" class="lbl">@L["راه‌های دیگر کم‌کردن حجم"]</label>
+<ul class="muted small">
+    <li>@L["خلاصه‌سازی گفتگو (بخش «خلاصه‌سازی گفتگو»): پیام‌های قدیمی را به یک خلاصه تبدیل می‌کند، ولی هر بار یک درخواست اضافه می‌سازد."]</li>
+    <li>@L["ابزارهای کمتر: تعریف هر ابزار با هر پیام فرستاده می‌شود. سرورهای MCP و ابزارهای سفارشیِ بلااستفاده را خاموش کنید یا از عامل با ابزار محدود استفاده کنید."]</li>
+    <li>@L["نتایج ابزارها در تاریخچه (بخش ابزارها) را کوتاه‌تر کنید."]</li>
+    <li>@L["برای مدل‌های Claude، کش پرامپت خودکار روشن است: بخش ثابتِ ابتدای درخواست دفعه‌ی بعد سریع‌تر و ارزان‌تر پردازش می‌شود."]</li>
+</ul>
+
+<div class="row">
+    <button id="set365" class="btn" disabled="@(State.Active == null)" @onclick="OpenCtx">🔍 @L["آنچه به مدل فرستاده می‌شود..."]</button>
+    <button class="btn" @onclick="() => State.SetEconomyPreset(false)">@L["بازنشانی"]</button>
+</div>
+
+@code {
+    void OpenCtx()
+    {
+        if (State.Active == null) return;
+        var c = State.Active;
+        State.CloseSettings();
+        State.OpenContext(c);
+    }
+
+    void OnWindow(ChangeEventArgs e) { if (int.TryParse(e.Value?.ToString(), out var n)) { State.Econ.WindowTokens = n <= 0 ? 0 : Math.Clamp(n, 1000, 500000); State.SaveEconomy(); } }
+    void OnAttach(ChangeEventArgs e) { if (int.TryParse(e.Value?.ToString(), out var n)) { State.Econ.AttachKeep = Math.Clamp(n, 0, 50); State.SaveEconomy(); } }
+    void OnCut(ChangeEventArgs e) { if (int.TryParse(e.Value?.ToString(), out var n)) { State.Econ.OldMessageChars = n <= 0 ? 0 : Math.Clamp(n, 200, 100000); State.SaveEconomy(); } }
+}

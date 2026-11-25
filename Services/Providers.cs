@@ -830,7 +830,11 @@ public class AnthropicProvider : IChatProvider
             };
             if (cfg.Temperature != null) body["temperature"] = cfg.Temperature;
             if (cfg.TopP != null) body["top_p"] = cfg.TopP;
-            if (!string.IsNullOrWhiteSpace(systemPrompt)) body["system"] = systemPrompt;
+            // prompt caching: the unchanged beginning of the request (system + earlier messages) is billed and processed faster next time
+            if (!string.IsNullOrWhiteSpace(systemPrompt))
+                body["system"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = systemPrompt, ["cache_control"] = new JsonObject { ["type"] = "ephemeral" } });
+            if (body["messages"] is JsonArray sent && sent.Count > 0 && sent[^1]?["content"] is JsonArray lastParts && lastParts.Count > 0 && lastParts[^1] is JsonObject lastPart)
+                lastPart["cache_control"] = new JsonObject { ["type"] = "ephemeral" };
             if (tools != null && round < tools.MaxRounds) body["tools"] = tools.ToAnthropic();
 
             using var req = new HttpRequestMessage(HttpMethod.Post, ProviderHttp.Url(cfg, ProviderHttp.ChatPath(cfg, "messages")))
