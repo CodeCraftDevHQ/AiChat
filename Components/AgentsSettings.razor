@@ -1,0 +1,168 @@
+@inherits StateComponent
+@using System.Globalization
+
+@if (_edit != null)
+{
+    <div class="persona-edit">
+        <div class="row">
+            <input class="inp persona-icon" maxlength="4" value="@_edit.Icon" @onchange="e => _edit.Icon = e.Value?.ToString() ?? string.Empty" />
+            <input class="inp" dir="auto" placeholder="@L["نام عامل"]" value="@_edit.Name" @oninput="e => _edit.Name = e.Value?.ToString() ?? string.Empty" />
+        </div>
+        <input class="inp" dir="auto" placeholder="@L["توضیح کوتاه (اختیاری)"]" value="@_edit.Description" @oninput="e => _edit.Description = e.Value?.ToString() ?? string.Empty" />
+
+        <label id="set331" class="lbl">@L["دستور اختصاصی عامل"]</label>
+        <p class="muted small">@L["می‌گوید این عامل کیست و چطور کار کند؛ هنگام کار به دستور سیستمی اضافه می‌شود. به هر زبانی می‌توانید بنویسید."]</p>
+        <textarea class="inp" rows="6" dir="auto" value="@_edit.Prompt" @oninput="e => _edit.Prompt = e.Value?.ToString() ?? string.Empty"></textarea>
+
+        <label id="set332" class="lbl">@L["ابزارهای مجاز"]</label>
+        <label class="chk"><input type="checkbox" checked="@_all" @onchange="e => _all = e.Value is true" /> @L["همه‌ی ابزارها"]</label>
+        @if (!_all)
+        {
+            <p class="muted small">@L["فقط ابزارهای تیک‌خورده در دسترس این عامل‌اند (ساعت و ماشین‌حساب همیشه هستند)."]</p>
+            @foreach (var g in GroupKeys())
+            {
+                var key = g;
+                <label class="chk"><input type="checkbox" checked="@_groups.Contains(key)" @onchange="e => Toggle(key, e.Value is true)" /> @L[AgentProfiles.GroupLabel(key)]</label>
+            }
+        }
+
+        <label id="set333" class="lbl">@L["حداکثر دفعات استفاده از ابزار (خالی = تنظیم عمومی)"]</label>
+        <input class="inp" type="number" min="1" max="@AgentProfiles.MaxRounds" value="@NumText(_edit.Rounds)" @onchange="e => _edit.Rounds = ToInt(e)" />
+        <label class="lbl">@L["تأیید برنامه‌ی اول"]</label>
+        <AppSelect Title="@L["تأیید برنامه‌ی اول"]" Value="@Tri(_edit.ApprovePlan)" ValueChanged="v => _edit.ApprovePlan = TriBack(v)" Options="TriOptions()" />
+
+        <label id="set334" class="lbl">@L["API و مدل (اختیاری)"]</label>
+        <AppSelect Title="API" Value="@(_edit.ProviderId ?? string.Empty)" ValueChanged="OnProvider" Options="ProviderOptions()" />
+        @if (!string.IsNullOrEmpty(_edit.ProviderId))
+        {
+            <ModelField Placeholder="@L["مدل (خالی = مدل پیش‌فرض API)"]" Value="@_edit.Model" ValueChanged="v => _edit.Model = v" Options="ProviderModels()" />
+        }
+        <label class="lbl">@L["حافظه‌ی بلندمدت"]</label>
+        <AppSelect Title="@L["حافظه‌ی بلندمدت"]" Value="@Tri(_edit.Memory)" ValueChanged="v => _edit.Memory = TriBack(v)" Options="TriOptions()" />
+        <label class="lbl">@L["دما (خالی = پیش‌فرض)"]</label>
+        <input class="inp" type="number" min="0" max="2" step="0.1" value="@NumText(_edit.Temperature)" @onchange="e => _edit.Temperature = ToDouble(e)" />
+        <label class="lbl">@L["حداکثر طول پاسخ (خالی = پیش‌فرض)"]</label>
+        <input class="inp" type="number" min="1" step="100" value="@NumText(_edit.MaxTokens)" @onchange="e => _edit.MaxTokens = ToInt(e)" />
+
+        <div class="row">
+            <button class="primary" disabled="@(string.IsNullOrWhiteSpace(_edit.Name))" @onclick="Save">@L["ذخیره"]</button>
+            <button class="btn" @onclick="() => _edit = null">@L["انصراف"]</button>
+        </div>
+    </div>
+}
+else
+{
+    <p class="muted small">@L["عامل = یک پروفایل برای «حالت عامل»: دستور اختصاصی، ابزارهای مجاز، تعداد مراحل و در صورت تمایل مدل، حافظه و دما. عامل را از منوی کادر چت (🤖) انتخاب کنید."]</p>
+    @if (State.AgentList.Count == 0)
+    {
+        <p class="muted">@L["هنوز عاملی وجود ندارد."]</p>
+    }
+    @foreach (var a in State.AgentList)
+    {
+        var ag = a;
+        <div class="persona-row">
+            <span class="persona-ico">@ag.Icon</span>
+            <div class="persona-info">
+                <strong dir="auto">@State.AgentTitle(ag)</strong>
+                <small class="muted" dir="auto">@Summary(ag)</small>
+            </div>
+            <button class="btn sm" @onclick="() => Start(ag)">@L["شروع"]</button>
+            <button class="btn sm" @onclick="() => Edit(ag)">@L["ویرایش"]</button>
+            <button class="btn sm" @onclick="() => Duplicate(ag)">@L["کپی"]</button>
+            <button class="btn sm" @onclick="() => State.DeleteAgentProfile(ag.Id)">@L["حذف"]</button>
+        </div>
+    }
+    <div class="row">
+        <button id="set330" class="primary" @onclick="New">+ @L["عامل جدید"]</button>
+        <button id="set335" class="btn" @onclick="State.RestoreAgentPresets">@L["برگرداندن عامل‌های آماده"]</button>
+    </div>
+}
+
+@code {
+    AgentProfile? _edit;
+    bool _all = true;
+    readonly HashSet<string> _groups = new();
+
+    void New() { Begin(new AgentProfile()); }
+
+    void Edit(AgentProfile a) { Begin(a.Copy()); }
+
+    void Begin(AgentProfile a)
+    {
+        _edit = a;
+        _all = a.ToolGroups == null;
+        _groups.Clear();
+        foreach (var g in a.ToolGroups ?? new List<string>()) _groups.Add(g);
+    }
+
+    void Duplicate(AgentProfile a)
+    {
+        var c = a.Copy();
+        c.Id = Guid.NewGuid().ToString("N");
+        c.Preset = false;
+        c.Name += " (2)";
+        State.SaveAgentProfile(c);
+    }
+
+    void Start(AgentProfile a)
+    {
+        State.CloseSettings();
+        State.NewChat();
+        State.SelectAgent(a.Id);
+    }
+
+    void Save()
+    {
+        if (_edit == null || string.IsNullOrWhiteSpace(_edit.Name)) return;
+        _edit.ToolGroups = _all ? null : GroupKeys().Where(_groups.Contains).ToList();
+        if (_edit.Rounds != null) _edit.Rounds = Math.Clamp(_edit.Rounds.Value, 1, AgentProfiles.MaxRounds);
+        if (_edit.Temperature != null) _edit.Temperature = Math.Clamp(_edit.Temperature.Value, 0, 2);
+        State.SaveAgentProfile(_edit);
+        _edit = null;
+    }
+
+    void Toggle(string key, bool on) { if (on) _groups.Add(key); else _groups.Remove(key); }
+
+    IEnumerable<string> GroupKeys() => AgentProfiles.Groups.Concat(State.McpServers.Select(s => "mcp:" + s.Name));
+
+    void OnProvider(string id)
+    {
+        if (_edit == null) return;
+        _edit.ProviderId = id.Length == 0 ? null : id;
+        _edit.Model = "";
+    }
+
+    List<string> ProviderModels() => State.Providers.FirstOrDefault(x => x.Id == _edit?.ProviderId)?.Models ?? new List<string>();
+
+    static int? ToInt(ChangeEventArgs e) => int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
+
+    static double? ToDouble(ChangeEventArgs e) => double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
+
+    static string NumText(int? v) => v == null ? string.Empty : v.Value.ToString(CultureInfo.InvariantCulture);
+    static string NumText(double? v) => v == null ? string.Empty : v.Value.ToString(CultureInfo.InvariantCulture);
+
+    static string Tri(bool? v) => v == null ? string.Empty : (v.Value ? "1" : "0");
+    static bool? TriBack(string v) => string.IsNullOrEmpty(v) ? null : v == "1";
+
+    AppSelect.SelectOption[] TriOptions() => new AppSelect.SelectOption[]
+    {
+        new(string.Empty, L["طبق تنظیمات عمومی"]),
+        new("1", L["روشن"]),
+        new("0", L["خاموش"]),
+    };
+
+    AppSelect.SelectOption[] ProviderOptions() =>
+        new[] { new AppSelect.SelectOption("", L["— بدون تغییر API —"]) }
+            .Concat(State.Providers.Where(p => !p.IsGenerator).Select(p => new AppSelect.SelectOption(p.Id, p.Name))).ToArray();
+
+    string Summary(AgentProfile a)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(a.Description)) parts.Add(State.AgentDesc(a));
+        parts.Add(a.ToolGroups == null ? L["همه‌ی ابزارها"] : (a.ToolGroups.Count == 0 ? L["بدون ابزار"] : string.Join("، ", a.ToolGroups.Select(g => L[AgentProfiles.GroupLabel(g)]))));
+        if (a.Rounds != null) parts.Add(a.Rounds + "×");
+        var prov = State.Providers.FirstOrDefault(p => p.Id == a.ProviderId);
+        if (prov != null) parts.Add(prov.Name + (string.IsNullOrEmpty(a.Model) ? "" : " · " + a.Model));
+        return string.Join(" · ", parts);
+    }
+}

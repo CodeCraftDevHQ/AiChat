@@ -639,6 +639,7 @@ public partial class ChatState
         LoadStyleAndKeys();
         LoadModelFav();
         LoadTemplates();
+        LoadAgentProfiles();
         LoadCustomTools();
         try { ToolOpts = System.Text.Json.JsonSerializer.Deserialize<ToolOptions>(Preferences.Default.Get("tool_opts", "")) ?? new(); }
         catch { ToolOpts = new(); }
@@ -2918,6 +2919,7 @@ public partial class ChatState
         DraftPersonaId = null;
         _draftTemplate = null;
         _draftAgent = false;
+        _draftAgentId = null;
         if (IsNarrow) SidebarOpen = false;
         Notify();
     }
@@ -3411,12 +3413,15 @@ public partial class ChatState
                     system = string.Join("\n\n", new[] { system, "The project has a folder of documents. Read its files only with list_project_folder / read_project_file; do not use code execution to reach files outside of what the user asked." }.Where(x => !string.IsNullOrWhiteSpace(x)));
                 }
             }
+            var profile = agent ? AgentProfileOf(conv) : null;
+            if (profile?.ToolGroups != null)
+                provider.Tools.Tools.RemoveAll(t => !AgentProfiles.Allows(profile, t.Name, t.Source, t.Label));
             if (agent && provider.Tools.Tools.Count > 0)
             {
                 provider.Tools.Tools.Add(PlanTool(conv, agentTarget!));
-                provider.Tools.MaxRounds = Math.Max(provider.Tools.MaxRounds, Math.Clamp(ToolOpts.AgentRounds, 1, 100));
+                provider.Tools.MaxRounds = Math.Max(provider.Tools.MaxRounds, AgentProfiles.EffectiveRounds(profile, ToolOpts.AgentRounds));
                 var lastPlan = conv.Messages.TakeWhile(m => !ReferenceEquals(m, agentTarget)).LastOrDefault(m => m.Role == "assistant" && m.Plan != null)?.Plan;
-                system = string.Join("\n\n", new[] { system, AgentPlan.SystemNote(lastPlan, ToolOpts.AgentPrompt) }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                system = string.Join("\n\n", new[] { system, AgentPlan.SystemNote(lastPlan, ToolOpts.AgentPrompt), AgentProfiles.SystemText(profile) }.Where(x => !string.IsNullOrWhiteSpace(x)));
             }
             if (provider.Tools.Tools.Count == 0) provider.Tools = null;
             else if (!string.IsNullOrWhiteSpace(ToolOpts.ExtraPrompt))

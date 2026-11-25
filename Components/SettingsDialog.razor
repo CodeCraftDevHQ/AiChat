@@ -557,6 +557,7 @@
                                 <label id="set322" class="chk"><input type="checkbox" checked="@to.AgentApprovePlan" @onchange="e => ToolOpt(o => o.AgentApprovePlan = e.Value is true)" /> @L["اولین برنامه‌ی هر گفتگو را قبل از شروع کار به من نشان بده و تأیید بگیر"]</label>
                                 <label id="set323" class="lbl">@L["دستور اضافه برای حالت عامل (اختیاری)"]</label>
                                 <textarea class="inp" rows="3" dir="auto" value="@to.AgentPrompt" @oninput="e => ToolOpt(o => o.AgentPrompt = e.Value?.ToString() ?? string.Empty)"></textarea>
+                                <button class="btn sm" style="margin-top:8px" @onclick='() => State.SetSettingsSection("agents")'>🤖 @L["عامل‌های من"]</button>
                             </details>
 
                             <details class="adv-search">
@@ -568,6 +569,10 @@
                             <p class="muted small" style="margin-top:12px">@L["ابزارهای سرورهای MCP در بخش «سرورهای MCP» تنظیم می‌شوند."]</p>
                             <button class="btn sm" @onclick='() => State.SetSettingsSection("mcp")'>⚙ @L["سرورهای MCP"]</button>
                             <button class="btn sm" style="margin-top:10px" @onclick="State.ResetToolOpts">@L["بازنشانی"]</button>
+                            break;
+
+                        case "agents":
+                            <AgentsSettings />
                             break;
 
                         case "customtools":
@@ -939,6 +944,7 @@ else if (_dlg == 2)
         new SectionItem("general", L["عمومی"]),
         new SectionItem("appearance", L["ظاهر"]),
         new SectionItem("favmodels", L["مدل‌های محبوب و پرامپت مدل‌ها"]),
+        new SectionItem("agents", L["عامل‌های من"]),
         new SectionItem("templates", L["قالب‌ها و برچسب‌های گفتگو"]),
         new SectionItem("keys", L["میانبرهای صفحه‌کلید"]),
         new SectionItem("api", L["API ها"]),

@@ -28,6 +28,8 @@ public static class BranchHelper
         PersonaId = src.PersonaId,
         Memory = src.Memory,
         Tools = src.Tools,
+        Agent = src.Agent,
+        AgentId = src.AgentId,
         Gen = src.Gen?.Copy(),
         ArenaProviderId = src.ArenaProviderId,
         ArenaModel = src.ArenaModel,

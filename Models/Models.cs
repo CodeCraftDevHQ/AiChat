@@ -280,6 +280,8 @@ public class Conversation
 
     /// <summary>Agent mode: more tool rounds, a plan the model keeps up to date, no questions between steps.</summary>
     public bool Agent { get; set; }
+    /// <summary>The custom agent (profile id) used in agent mode; null = plain agent mode.</summary>
+    public string? AgentId { get; set; }
 
     /// <summary>Set when this chat is a branch: the chat it was made from, its title at that time and the number of messages that were copied.</summary>
     public string? ParentId { get; set; }

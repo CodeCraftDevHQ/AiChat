@@ -291,7 +291,18 @@
                             }
                             @if (State.ToolsAvailable)
                             {
-                                <button @onclick="() => State.SetAgent(!State.AgentOn)">🤖 @L["حالت عامل (کار چندمرحله‌ای)"]<span class="ck">@(State.AgentOn ? "✓" : "")</span></button>
+                                <button @onclick="() => _agentOpen = !_agentOpen">🤖 @L["حالت عامل (کار چندمرحله‌ای)"]<span class="ck">@AgentMenuMark()</span></button>
+                                @if (_agentOpen)
+                                {
+                                    <div class="agent-sub">
+                                        <button @onclick="PickPlainAgent">&nbsp;&nbsp;🤖 @L["عامل ساده (بدون پروفایل)"]<span class="ck">@(State.AgentOn && State.CurrentAgentProfile == null ? "✓" : "")</span></button>
+                                        @foreach (var ag in State.AgentList)
+                                        {
+                                            var agent = ag;
+                                            <button title="@State.AgentDesc(agent)" @onclick="() => PickAgent(agent.Id)">&nbsp;&nbsp;@agent.Icon @State.AgentTitle(agent)<span class="ck">@(State.AgentOn && State.CurrentAgentProfile?.Id == agent.Id ? "✓" : "")</span></button>
+                                        }
+                                    </div>
+                                }
                             }
                             <button @onclick="OpenPromptsFromMenu">📚 @L["کتابخانه‌ی پرامپت"]</button>
                             <button @onclick="OpenArenaFromMenu">🆚 @L["چت همزمان با دو مدل"]<span class="ck">@(State.ArenaOn ? "✓" : "")</span></button>
@@ -420,6 +431,27 @@
 </div>
 
 @code {
+    bool _agentOpen;
+
+    string AgentMenuMark()
+    {
+        if (!State.AgentOn) return _agentOpen ? "▴" : "▾";
+        var p = State.CurrentAgentProfile;
+        return (p != null ? p.Icon + " " : "") + "✓";
+    }
+
+    void PickAgent(string id)
+    {
+        _agentOpen = false;
+        if (State.AgentOn && State.CurrentAgentProfile?.Id == id) State.SetAgent(false); else State.SelectAgent(id);
+    }
+
+    void PickPlainAgent()
+    {
+        _agentOpen = false;
+        if (State.AgentOn && State.CurrentAgentProfile == null) State.SetAgent(false); else State.SelectAgent(null);
+    }
+
     ElementReference _input;
     DotNetObjectReference<ChatApp>? _self;
     int _lastCount;

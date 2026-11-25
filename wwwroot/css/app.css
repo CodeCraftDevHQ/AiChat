@@ -990,3 +990,6 @@ details.toolbox > .toollist { display: flex; flex-direction: column; gap: 4px; }
 .plan-step.failed span { text-decoration: line-through; }
 .plan-step.in_progress { font-weight: 600; }
 .plan-card .btn { margin-top: 8px; }
+
+.agent-sub { max-height: 40vh; overflow-y: auto; border-inline-start: 2px solid var(--border); margin-inline-start: 14px; }
+.agent-sub button { font-size: .94em; }

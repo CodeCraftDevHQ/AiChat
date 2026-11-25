@@ -47,6 +47,7 @@
 		<Compile Include="..\..\Services\ModelFav.cs" Link="App\ModelFav.cs" />
 		<Compile Include="..\..\Services\ChatTags.cs" Link="App\ChatTags.cs" />
 		<Compile Include="..\..\Services\AgentPlan.cs" Link="App\AgentPlan.cs" />
+		<Compile Include="..\..\Services\AgentProfiles.cs" Link="App\AgentProfiles.cs" />
 		<Compile Include="..\..\Services\BranchHelper.cs" Link="App\BranchHelper.cs" />
 		<Compile Include="..\..\Services\ToolHistory.cs" Link="App\ToolHistory.cs" />
 		<Compile Include="..\..\Services\CustomTools.cs" Link="App\CustomTools.cs" />
