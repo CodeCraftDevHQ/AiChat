@@ -58,6 +58,17 @@
         @if (State.McpTools.TryGetValue(_edit.Id, out var tools))
         {
             <label id="set126" class="lbl">@L["ابزارهای این سرور (تیک = فعال)"]</label>
+            @if (State.McpHasResources(_edit.Id))
+            {
+                @foreach (var rn in ResourceToolNames)
+                {
+                    var rname = rn;
+                    <label class="chk mcp-tool">
+                        <input type="checkbox" checked="@IsOn(rname)" @onchange="() => Toggle(rname)" />
+                        <span><b dir="ltr">@rname</b><small class="muted" dir="auto"> @L["منابع (اسناد و داده‌ها) این سرور"]</small></span>
+                    </label>
+                }
+            }
             @foreach (var t in tools)
             {
                 var tool = t;
@@ -243,6 +254,8 @@ else
     }
     void OnMaster(ChangeEventArgs e) => State.SetMcpEnabled(e.Value is true);
     void OnJson(ChangeEventArgs e) { _json = e.Value?.ToString() ?? string.Empty; _status = null; }
+
+    static readonly string[] ResourceToolNames = { "list_resources", "read_resource" };
 
     bool IsOn(string tool) => _edit != null && !_edit.DisabledTools.Contains(tool);
 

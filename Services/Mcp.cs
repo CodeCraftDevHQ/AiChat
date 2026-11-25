@@ -45,6 +45,9 @@ public class McpServerConfig
 }
 
 public record McpToolInfo(string Name, string Description, JsonObject Schema);
+public record McpResourceInfo(string Uri, string Name, string Description, string MimeType);
+public record McpPromptArg(string Name, string Description, bool Required);
+public record McpPromptInfo(string Name, string Description, List<McpPromptArg> Args);
 
 public class McpException : Exception
 {
@@ -306,6 +309,11 @@ public class McpClient
 
     public string ServerName { get; private set; } = "";
 
+    /// <summary>What the server said it can do (known after the first connection).</summary>
+    public JsonObject? Capabilities { get; private set; }
+    public bool SupportsResources => Capabilities?["resources"] != null;
+    public bool SupportsPrompts => Capabilities?["prompts"] != null;
+
     public static List<(string Name, string Value)> ParseHeaders(string? text)
     {
         var list = new List<(string, string)>();
@@ -341,6 +349,7 @@ public class McpClient
             var res = await RawAsync("initialize", init, false, ct);
             if (res?["protocolVersion"] is JsonValue pv && pv.TryGetValue<string>(out var v) && v.Length > 0) _transport.Version = v;
             ServerName = res?["serverInfo"]?["name"]?.ToString() ?? "";
+            Capabilities = res?["capabilities"] as JsonObject;
             await RawAsync("notifications/initialized", null, true, ct);
             _ready = true;
         }
@@ -391,6 +400,154 @@ public class McpClient
             return FormatResult(res);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new McpException("Timed out."); }
+    }
+
+    // ---- resources and prompts
+
+    public async Task<List<McpResourceInfo>> ListResourcesAsync(CancellationToken ct)
+    {
+        using var cts = Timeout(ct);
+        try
+        {
+            await EnsureAsync(cts.Token);
+            if (!SupportsResources) return new();
+            var list = new List<McpResourceInfo>();
+            string? cursor = null;
+            for (var page = 0; page < 10; page++)
+            {
+                var p = new JsonObject();
+                if (cursor != null) p["cursor"] = cursor;
+                var res = await RpcAsync("resources/list", p, cts.Token);
+                list.AddRange(ParseResources(res));
+                cursor = res?["nextCursor"]?.ToString();
+                if (string.IsNullOrEmpty(cursor)) break;
+            }
+            return list;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new McpException("Timed out."); }
+    }
+
+    public async Task<string> ReadResourceAsync(string uri, CancellationToken ct)
+    {
+        using var cts = Timeout(ct);
+        try
+        {
+            await EnsureAsync(cts.Token);
+            var res = await RpcAsync("resources/read", new JsonObject { ["uri"] = uri }, cts.Token);
+            return FormatResourceContents(res);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new McpException("Timed out."); }
+    }
+
+    public async Task<List<McpPromptInfo>> ListPromptsAsync(CancellationToken ct)
+    {
+        using var cts = Timeout(ct);
+        try
+        {
+            await EnsureAsync(cts.Token);
+            if (!SupportsPrompts) return new();
+            var list = new List<McpPromptInfo>();
+            string? cursor = null;
+            for (var page = 0; page < 10; page++)
+            {
+                var p = new JsonObject();
+                if (cursor != null) p["cursor"] = cursor;
+                var res = await RpcAsync("prompts/list", p, cts.Token);
+                list.AddRange(ParsePrompts(res));
+                cursor = res?["nextCursor"]?.ToString();
+                if (string.IsNullOrEmpty(cursor)) break;
+            }
+            return list;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new McpException("Timed out."); }
+    }
+
+    public async Task<string> GetPromptAsync(string name, IDictionary<string, string> args, CancellationToken ct)
+    {
+        using var cts = Timeout(ct);
+        try
+        {
+            await EnsureAsync(cts.Token);
+            var a = new JsonObject();
+            foreach (var kv in args) if (kv.Value.Length > 0) a[kv.Key] = kv.Value;
+            var res = await RpcAsync("prompts/get", new JsonObject { ["name"] = name, ["arguments"] = a }, cts.Token);
+            return FormatPrompt(res);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new McpException("Timed out."); }
+    }
+
+    public static List<McpResourceInfo> ParseResources(JsonNode? res)
+    {
+        var list = new List<McpResourceInfo>();
+        foreach (var n in res?["resources"] as JsonArray ?? new JsonArray())
+        {
+            if (n is not JsonObject o) continue;
+            var uri = o["uri"]?.ToString() ?? "";
+            if (uri.Length == 0) continue;
+            var name = o["name"]?.ToString() ?? o["title"]?.ToString() ?? uri;
+            list.Add(new McpResourceInfo(uri, name, o["description"]?.ToString() ?? "", o["mimeType"]?.ToString() ?? ""));
+        }
+        return list;
+    }
+
+    public static List<McpPromptInfo> ParsePrompts(JsonNode? res)
+    {
+        var list = new List<McpPromptInfo>();
+        foreach (var n in res?["prompts"] as JsonArray ?? new JsonArray())
+        {
+            if (n is not JsonObject o) continue;
+            var name = o["name"]?.ToString() ?? "";
+            if (name.Length == 0) continue;
+            var args = new List<McpPromptArg>();
+            foreach (var a in o["arguments"] as JsonArray ?? new JsonArray())
+            {
+                if (a is not JsonObject ao) continue;
+                var an = ao["name"]?.ToString() ?? "";
+                if (an.Length == 0) continue;
+                var req = ao["required"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+                args.Add(new McpPromptArg(an, ao["description"]?.ToString() ?? "", req));
+            }
+            list.Add(new McpPromptInfo(name, o["description"]?.ToString() ?? o["title"]?.ToString() ?? "", args));
+        }
+        return list;
+    }
+
+    /// <summary>The text of a resources/read result (binary parts are only named).</summary>
+    public static string FormatResourceContents(JsonNode? res)
+    {
+        var sb = new StringBuilder();
+        foreach (var c in res?["contents"] as JsonArray ?? new JsonArray())
+        {
+            if (c is not JsonObject o) continue;
+            var text = o["text"]?.ToString();
+            if (text != null) sb.AppendLine(text);
+            else if (o["blob"] != null) sb.AppendLine("[binary: " + (o["mimeType"]?.ToString() ?? "unknown") + ", " + (o["uri"]?.ToString() ?? "") + "]");
+        }
+        return sb.ToString().Trim();
+    }
+
+    /// <summary>The messages of a prompts/get result as one text (several messages get a role prefix).</summary>
+    public static string FormatPrompt(JsonNode? res)
+    {
+        var parts = new List<(string Role, string Text)>();
+        foreach (var m in res?["messages"] as JsonArray ?? new JsonArray())
+        {
+            if (m is not JsonObject o) continue;
+            var role = o["role"]?.ToString() ?? "user";
+            var c = o["content"];
+            var type = c?["type"]?.ToString();
+            string text = type switch
+            {
+                "text" => c?["text"]?.ToString() ?? "",
+                "resource" => c?["resource"]?["text"]?.ToString() ?? "[resource: " + (c?["resource"]?["uri"]?.ToString() ?? "") + "]",
+                "image" or "audio" => "[" + type + "]",
+                _ => c?.ToJsonString() ?? ""
+            };
+            if (text.Length > 0) parts.Add((role, text));
+        }
+        if (parts.Count == 0) return "";
+        if (parts.Count == 1) return parts[0].Text;
+        return string.Join("\n\n", parts.Select(p => p.Role + ": " + p.Text));
     }
 
     /// <summary>A request after initialize; an expired HTTP session is restarted once.</summary>
@@ -567,6 +724,52 @@ public static class McpToolBuilder
                 Run = (args, ct) => client.CallToolAsync(original, args, ct)
             });
         }
+        return list;
+    }
+
+    public const int ResourceMaxChars = 20000;
+
+    /// <summary>Two tools for a server that offers resources: list them and read one by its uri.</summary>
+    public static List<ToolDef> BuildResourceTools(McpServerConfig cfg, McpClient client, ISet<string> usedNames)
+    {
+        var list = new List<ToolDef>();
+        if (!cfg.DisabledTools.Contains("list_resources"))
+            list.Add(new ToolDef
+            {
+                Name = ToolName(cfg.Name, "list_resources", usedNames),
+                Label = cfg.Name + ": list_resources",
+                Description = "List the resources (documents, files, records) this MCP server offers. Each entry has a uri; read one with the read_resource tool of the same server.",
+                Parameters = new JsonObject { ["type"] = "object", ["properties"] = new JsonObject() },
+                Source = "mcp",
+                Run = async (_, ct) =>
+                {
+                    var items = await client.ListResourcesAsync(ct);
+                    if (items.Count == 0) return "No resources.";
+                    return string.Join("\n", items.Take(200).Select(r => "- " + r.Uri + " | " + r.Name + (r.Description.Length > 0 ? " | " + r.Description : "") + (r.MimeType.Length > 0 ? " (" + r.MimeType + ")" : "")));
+                }
+            });
+        if (!cfg.DisabledTools.Contains("read_resource"))
+            list.Add(new ToolDef
+            {
+                Name = ToolName(cfg.Name, "read_resource", usedNames),
+                Label = cfg.Name + ": read_resource",
+                Description = "Read one resource of this MCP server by its uri (see the list_resources tool of the same server).",
+                Parameters = new JsonObject
+                {
+                    ["type"] = "object",
+                    ["properties"] = new JsonObject { ["uri"] = new JsonObject { ["type"] = "string", ["description"] = "The resource uri." } },
+                    ["required"] = new JsonArray("uri")
+                },
+                Ask = cfg.Ask,
+                Source = "mcp",
+                Run = async (a, ct) =>
+                {
+                    var uri = a["uri"]?.ToString() ?? "";
+                    if (uri.Length == 0) return "Error: uri is required.";
+                    var text = await client.ReadResourceAsync(uri, ct);
+                    return text.Length > ResourceMaxChars ? text[..ResourceMaxChars] + "\n[... cut after " + ResourceMaxChars + " characters]" : text;
+                }
+            });
         return list;
     }
 

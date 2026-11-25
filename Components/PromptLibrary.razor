@@ -33,6 +33,40 @@
                     </button>
                 }
             </div>
+            @if (State.McpServers.Any(x => x.Enabled))
+            {
+                <div class="p-body">
+                    <button class="btn" disabled="@_mcpBusy" @onclick="LoadMcp">🔌 @(_mcpBusy ? L["در حال اتصال…"] : L["پرامپت‌های سرورهای MCP"])</button>
+                    @if (_mcpLoaded && _mcp.Count == 0)
+                    {
+                        <p class="muted small">@L["سرورهای MCP پرامپتی ندارند."]</p>
+                    }
+                    @foreach (var it in _mcp)
+                    {
+                        var item = it;
+                        <button class="prompt-item" @onclick="() => SelectMcp(item)">
+                            <b dir="ltr">@item.Cfg.Name: @item.Prompt.Name</b>
+                            <span class="muted small" dir="auto">@item.Prompt.Description</span>
+                        </button>
+                        @if (_sel is { } s && ReferenceEquals(s.Prompt, item.Prompt))
+                        {
+                            <div class="persona-edit">
+                                @foreach (var a in item.Prompt.Args)
+                                {
+                                    var arg = a;
+                                    <label class="lbl">@arg.Name @(arg.Required ? "*" : "") <small class="muted" dir="auto">@arg.Description</small></label>
+                                    <input class="inp" dir="auto" value="@ArgVal(arg.Name)" @oninput="e => _args[arg.Name] = e.Value?.ToString() ?? string.Empty" />
+                                }
+                                <div class="row"><button class="primary" disabled="@_mcpBusy" @onclick="InsertMcp">@L["درج در کادر پیام"]</button></div>
+                            </div>
+                        }
+                    }
+                    @if (_mcpError != null)
+                    {
+                        <p class="status" dir="auto">@_mcpError</p>
+                    }
+                </div>
+            }
             <div class="row" style="padding:10px 14px">
                 <button class="btn" @onclick="OpenManager">⚙ @L["مدیریت"]</button>
             </div>
@@ -42,6 +76,44 @@
 
 @code {
     string _query = "";
+    bool _mcpBusy, _mcpLoaded;
+    string? _mcpError;
+    List<(McpServerConfig Cfg, McpPromptInfo Prompt)> _mcp = new();
+    (McpServerConfig Cfg, McpPromptInfo Prompt)? _sel;
+    readonly Dictionary<string, string> _args = new();
+
+    string ArgVal(string k) => _args.TryGetValue(k, out var v) ? v : "";
+
+    async Task LoadMcp()
+    {
+        _mcpBusy = true; _mcpError = null; _sel = null;
+        try { _mcp = await State.LoadMcpPromptsAsync(); _mcpLoaded = true; }
+        finally { _mcpBusy = false; }
+    }
+
+    void SelectMcp((McpServerConfig Cfg, McpPromptInfo Prompt) item)
+    {
+        _args.Clear();
+        _mcpError = null;
+        if (item.Prompt.Args.Count == 0) { _ = UseNow(item); return; }
+        _sel = ReferenceEquals(_sel?.Prompt, item.Prompt) ? null : item;
+    }
+
+    async Task UseNow((McpServerConfig Cfg, McpPromptInfo Prompt) item)
+    {
+        _mcpBusy = true;
+        _mcpError = await State.UseMcpPromptAsync(item.Cfg, item.Prompt, _args);
+        _mcpBusy = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    async Task InsertMcp()
+    {
+        if (_sel is not { } s) return;
+        var missing = s.Prompt.Args.FirstOrDefault(a => a.Required && string.IsNullOrWhiteSpace(ArgVal(a.Name)));
+        if (missing != null) { _mcpError = L["این مقدار را وارد کنید: "] + missing.Name; return; }
+        await UseNow(s);
+    }
 
     void OnQuery(ChangeEventArgs e) => _query = e.Value?.ToString() ?? string.Empty;
 

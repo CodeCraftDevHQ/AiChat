@@ -1935,6 +1935,39 @@ public partial class ChatState
     /// <summary>Drops what was learned about a server (after an unsaved test).</summary>
     public void ForgetMcp(string id) { DropMcpClient(id); McpTools.Remove(id); McpStatus.Remove(id); Notify(); }
 
+    /// <summary>True when the server (already connected) offers resources.</summary>
+    public bool McpHasResources(string id) => _mcpClients.TryGetValue(id, out var c) && c.SupportsResources;
+
+    /// <summary>Prompts of all usable servers (connects when needed). Servers without prompts or with errors are skipped.</summary>
+    public async Task<List<(McpServerConfig Cfg, McpPromptInfo Prompt)>> LoadMcpPromptsAsync(CancellationToken ct = default)
+    {
+        var res = new List<(McpServerConfig, McpPromptInfo)>();
+        foreach (var cfg in McpServers.Where(McpUsable))
+        {
+            try
+            {
+                foreach (var p in await McpClientOf(cfg).ListPromptsAsync(ct)) res.Add((cfg, p));
+            }
+            catch (Exception ex) { _log.Info($"MCP '{cfg.Name}' prompts: {ex.Message}"); }
+        }
+        return res;
+    }
+
+    /// <summary>Asks the server to fill the prompt and puts the text into the message box. Returns an error text or null.</summary>
+    public async Task<string?> UseMcpPromptAsync(McpServerConfig cfg, McpPromptInfo prompt, IDictionary<string, string> args)
+    {
+        try
+        {
+            var text = await McpClientOf(cfg).GetPromptAsync(prompt.Name, args, default);
+            if (text.Length == 0) return L["سرور متنی برنگرداند."];
+            PendingComposerText = text;
+            PromptsOpen = false;
+            Notify();
+            return null;
+        }
+        catch (Exception ex) { return ex.Message; }
+    }
+
     public void SetMcpEnabled(bool on) { ToolOpts.McpEnabled = on; SaveToolOpts(); PreconnectMcp(); }
 
     /// <summary>Connects, reads the tool list and keeps it. Returns an error text or null.</summary>
@@ -2020,7 +2053,11 @@ public partial class ChatState
 
         foreach (var cfg in servers)
             if (McpTools.TryGetValue(cfg.Id, out var infos))
-                res.AddRange(McpToolBuilder.Build(cfg, infos, McpClientOf(cfg), used));
+            {
+                var client = McpClientOf(cfg);
+                res.AddRange(McpToolBuilder.Build(cfg, infos, client, used));
+                if (client.SupportsResources) res.AddRange(McpToolBuilder.BuildResourceTools(cfg, client, used));
+            }
         return res;
     }
 

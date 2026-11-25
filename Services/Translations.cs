@@ -1130,5 +1130,12 @@ public static class Translations
         ["رمز همگام‌سازی (رمزنگاری فایل)"] = "Sync passphrase (file encryption)",
         ["همگام‌سازی خودکار"] = "Automatic sync",
         ["ساخت فایل همگام‌سازی و ادغام از فایل"] = "Make sync file and merge from file",
+        ["منابع (اسناد و داده‌ها) این سرور"] = "This server's resources (documents and data)",
+        ["پرامپت‌های سرورهای MCP"] = "MCP server prompts",
+        ["سرورهای MCP پرامپتی ندارند."] = "The MCP servers have no prompts.",
+        ["درج در کادر پیام"] = "Insert into the message box",
+        ["سرور متنی برنگرداند."] = "The server returned no text.",
+        ["آماده‌ی پرامپت MCP"] = "MCP prompt",
+        ["پرامپت‌ها و منابع سرورهای MCP"] = "MCP prompts and resources",
     };
 }
