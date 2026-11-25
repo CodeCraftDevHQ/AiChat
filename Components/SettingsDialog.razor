@@ -708,6 +708,16 @@
                             {
                                 <p class="status" dir="auto">@_bkStatus</p>
                             }
+
+                            <label id="set370" class="lbl">@L["وارد کردن گفتگوها از ChatGPT یا Claude"]</label>
+                            <p class="muted small">@L["ChatGPT: Settings ← Data controls ← Export data (فایل zip به ایمیلتان می‌آید). Claude: Settings ← Privacy ← Export data. همان فایل zip (یا conversations.json) را اینجا انتخاب کنید. گفتگوها با برچسب ChatGPT یا Claude اضافه می‌شوند و با هر API ادامه‌شان می‌دهید. دوباره وارد کردن، موارد تکراری را رد می‌کند. تصاویر و فایل‌های پیوست منتقل نمی‌شوند."]</p>
+                            <div class="row-btns">
+                                <button id="set371" class="btn" @onclick="ImportChats">@L["انتخاب فایل خروجی"]</button>
+                            </div>
+                            @if (_impStatus != null)
+                            {
+                                <p class="status" dir="auto">@_impStatus</p>
+                            }
                             break;
 
                         case "about":
@@ -1114,6 +1124,23 @@ else if (_dlg == 2)
             _bkStatus = err ?? L["بازیابی انجام شد ✓"];
         }
         catch (Exception ex) { _bkStatus = L["خطا: "] + ex.Message; }
+    }
+
+    string? _impStatus;
+
+    async Task ImportChats()
+    {
+        _impStatus = null;
+        try
+        {
+            var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = L["انتخاب فایل خروجی ChatGPT یا Claude"] });
+            if (file == null) return;
+            _impStatus = L["در حال خواندن…"];
+            StateHasChanged();
+            await using var stream = await file.OpenReadAsync();
+            _impStatus = await State.ImportChatsAsync(stream, file.FileName);
+        }
+        catch (Exception ex) { _impStatus = L["خطا: "] + ex.Message; }
     }
 
     bool _confirmClear;

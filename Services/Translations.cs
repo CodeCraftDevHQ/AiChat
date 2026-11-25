@@ -1163,5 +1163,14 @@ public static class Translations
         ["پیوست‌ها فقط در چند پیام آخر"] = "Attachments only in the last few messages",
         ["کوتاه کردن پیام‌های قدیمیِ بلند"] = "Cut long old messages",
         ["راه‌های دیگر کم‌کردن حجم و کش پرامپت"] = "Other ways to reduce size and prompt cache",
+        ["وارد کردن ناموفق بود: "] = "Import failed: ",
+        ["{0} گفتگو از {1} وارد شد"] = "{0} chats imported from {1}",
+        ["{0} مورد از قبل وجود داشت"] = "{0} were already there",
+        ["وارد کردن گفتگوها از ChatGPT یا Claude"] = "Import chats from ChatGPT or Claude",
+        ["ChatGPT: Settings ← Data controls ← Export data (فایل zip به ایمیلتان می‌آید). Claude: Settings ← Privacy ← Export data. همان فایل zip (یا conversations.json) را اینجا انتخاب کنید. گفتگوها با برچسب ChatGPT یا Claude اضافه می‌شوند و با هر API ادامه‌شان می‌دهید. دوباره وارد کردن، موارد تکراری را رد می‌کند. تصاویر و فایل‌های پیوست منتقل نمی‌شوند."] = "ChatGPT: Settings → Data controls → Export data (a zip file is e-mailed to you). Claude: Settings → Privacy → Export data. Choose that zip file (or conversations.json) here. The chats are added with a ChatGPT or Claude tag and you can continue them with any API. Importing again skips what is already there. Images and attached files are not transferred.",
+        ["انتخاب فایل خروجی"] = "Choose the export file",
+        ["انتخاب فایل خروجی ChatGPT یا Claude"] = "Choose the ChatGPT or Claude export file",
+        ["در حال خواندن…"] = "Reading…",
+        ["انتخاب فایل خروجی ChatGPT / Claude (zip یا conversations.json)"] = "Choose ChatGPT / Claude export file (zip or conversations.json)",
     };
 }

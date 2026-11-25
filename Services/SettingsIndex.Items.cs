@@ -222,6 +222,8 @@ public static partial class SettingsIndex
         ("set363", "economy", "کوتاه کردن پیام‌های قدیمیِ بلند"),
         ("set364", "economy", "راه‌های دیگر کم‌کردن حجم و کش پرامپت"),
         ("set365", "economy", "آنچه به مدل فرستاده می‌شود"),
+        ("set370", "data", "وارد کردن گفتگوها از ChatGPT یا Claude"),
+        ("set371", "data", "انتخاب فایل خروجی ChatGPT / Claude (zip یا conversations.json)"),
         ("set94b", "data", "ثبت پاسخ خام مدل‌ها در لاگ (برای عیب‌یابی)"),
     };
 }
