@@ -354,6 +354,15 @@ document.addEventListener('click', async (e) => {
         return;
     }
 
+    // open a code block in the Canvas panel
+    const open = t.closest('.code-open');
+    if (open && window.chat.dotnet) {
+        const pre = open.parentElement;
+        const code = pre.querySelector('code');
+        window.chat.dotnet.invokeMethodAsync('OnOpenCanvas', (pre.getAttribute('data-lang') || '').toLowerCase(), code ? code.innerText : '');
+        return;
+    }
+
     // save a code block as a file
     const save = t.closest('.code-save');
     if (save && window.chat.dotnet) {

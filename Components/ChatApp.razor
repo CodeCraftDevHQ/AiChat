@@ -421,6 +421,7 @@
 <QuickModelDialog />
 <TagDialog />
 <ContextDialog />
+<CanvasDialog />
 <TemplateDialog />
 <ArenaDialog />
 
@@ -772,6 +773,10 @@
     // An image inside an answer was clicked.
     [JSInvokable]
     public void OnOpenImage(string src, string alt) => State.OpenViewer(src, string.IsNullOrWhiteSpace(alt) ? "image" : alt);
+
+    // The "canvas" button of a code block was clicked.
+    [JSInvokable]
+    public void OnOpenCanvas(string lang, string text) => State.OpenCanvas(lang, text);
 
     // The "save" button of a code block was clicked.
     [JSInvokable]

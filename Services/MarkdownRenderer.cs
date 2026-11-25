@@ -33,7 +33,16 @@ public static class MarkdownRenderer
         LabelsVersion++;
     }
 
+    static string _open = "Canvas";
+
+    public static void SetOpenLabel(string label)
+    {
+        _open = label;
+        LabelsVersion++;
+    }
+
     static string CopyButton =>
+        $"<button type=\"button\" class=\"code-open\">{_open}</button>" +
         $"<button type=\"button\" class=\"code-save\">{_save}</button>" +
         $"<button type=\"button\" class=\"code-copy\" data-done=\"{_copied}\" data-fail=\"{_failed}\">{_copy}</button>";
 

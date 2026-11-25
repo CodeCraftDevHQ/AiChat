@@ -387,6 +387,11 @@ body.dragging .drop-overlay { display: flex; }
     display: block; background: transparent; padding: 4px 16px 14px; border-radius: 0;
     overflow-x: auto; white-space: pre; font-size: 13.5px; line-height: 1.55;
 }
+.code-open {
+    position: absolute; top: 5px; right: 118px; z-index: 1; border: 0; background: transparent; color: var(--muted);
+    font-size: 12.5px; padding: 4px 10px; border-radius: 8px;
+}
+.code-open:hover { background: var(--surface-2); color: var(--text); }
 .code-save {
     position: absolute; top: 5px; right: 62px; z-index: 1; border: 0; background: transparent; color: var(--muted);
     font-size: 12.5px; padding: 4px 10px; border-radius: 8px;
@@ -993,3 +998,14 @@ details.toolbox > .toollist { display: flex; flex-direction: column; gap: 4px; }
 
 .agent-sub { max-height: 40vh; overflow-y: auto; border-inline-start: 2px solid var(--border); margin-inline-start: 14px; }
 .agent-sub button { font-size: .94em; }
+
+/* Canvas */
+.sheet.canvas { width: min(1100px, 96vw); height: min(92dvh, 900px); max-height: none; }
+.canvas-bar { display: flex; align-items: center; gap: 6px; padding: 0 14px 8px; flex-wrap: wrap; }
+.canvas-bar .tab { border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 8px; padding: 4px 12px; font-size: 13px; }
+.canvas-bar .tab.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.canvas-body { flex: 1; min-height: 0; display: flex; padding: 0 14px; }
+.canvas-text { flex: 1; width: 100%; resize: none; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 13.5px; line-height: 1.55; white-space: pre; overflow: auto; direction: ltr; text-align: left; tab-size: 4; }
+.canvas-frame { flex: 1; width: 100%; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.canvas-ask { display: flex; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
+.canvas-ask .inp { flex: 1; }

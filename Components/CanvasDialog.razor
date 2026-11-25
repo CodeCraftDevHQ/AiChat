@@ -1,0 +1,91 @@
+@inherits StateComponent
+@inject IJSRuntime JS
+
+@if (State.CanvasOpen)
+{
+    var kind = CanvasHelper.Kind(State.CanvasLang, State.CanvasText);
+    <div class="modal-backdrop" @onclick="State.CloseCanvas">
+        <div class="sheet canvas" @onclick:stopPropagation="true">
+            <div class="sheet-head">
+                <strong>🧩 @L["بوم (ویرایش و پیش‌نمایش)"] <small class="muted">@(State.CanvasLang.Length == 0 ? "" : "· " + State.CanvasLang)</small></strong>
+                <button class="icon-btn sm" title="@L["بستن"]" @onclick="State.CloseCanvas">✕</button>
+            </div>
+            <div class="canvas-bar">
+                @if (kind.Length > 0)
+                {
+                    <button class="@TabClass(false)" @onclick="ShowCode">@L["کد"]</button>
+                    <button class="@TabClass(true)" @onclick="() => ShowPreview(kind)">@L["پیش‌نمایش"]</button>
+                }
+                @if (_preview && kind.Length > 0)
+                {
+                    <button class="btn sm" @onclick="() => ShowPreview(kind)">↻ @L["اجرای دوباره"]</button>
+                }
+                <span style="flex:1"></span>
+                <button class="btn sm" @onclick="CopyAll">📋 @L["کپی کل متن"]</button>
+                <button class="btn sm" @onclick="State.CanvasSaveAsync">💾 @L["ذخیره به‌صورت فایل"]</button>
+            </div>
+            @if (_preview && kind.Length > 0)
+            {
+                <label class="chk" style="padding:0 14px"><input type="checkbox" checked="@_net" @onchange="e => OnNet(e.Value is true, kind)" /> @L["اجازه‌ی بارگذاری از اینترنت در پیش‌نمایش (مثلاً کتابخانه‌ها)"]</label>
+                <p class="muted small" style="padding:0 14px">@L["پیش‌نمایش در یک محیط ایزوله اجرا می‌شود و به برنامه و گفتگوها دسترسی ندارد."]</p>
+                <div class="canvas-body">
+                    <iframe class="canvas-frame" sandbox="allow-scripts allow-forms allow-modals" srcdoc="@_html"></iframe>
+                </div>
+            }
+            else
+            {
+                <div class="canvas-body">
+                    <textarea class="inp canvas-text" spellcheck="false" wrap="off" dir="ltr" value="@State.CanvasText" @oninput="e => State.CanvasText = e.Value?.ToString() ?? string.Empty"></textarea>
+                </div>
+            }
+            <div class="canvas-ask">
+                <input class="inp" dir="auto" placeholder="@L["از مدل بخواه این را تغییر دهد... (مثلاً: دکمه‌ی خروج اضافه کن)"]" value="@_ask" @oninput="e => _ask = e.Value?.ToString() ?? string.Empty" @onkeydown="OnAskKey" />
+                <button class="primary" disabled="@(State.IsStreaming || string.IsNullOrWhiteSpace(_ask))" @onclick="Ask">@L["ارسال به مدل"]</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    bool _preview;
+    bool _net;
+    string _html = "";
+    string _ask = "";
+
+    string TabClass(bool preview) => _preview == preview ? "tab on" : "tab";
+
+    void ShowCode() => _preview = false;
+
+    void ShowPreview(string kind)
+    {
+        _preview = true;
+        Build(kind);
+    }
+
+    void OnNet(bool on, string kind)
+    {
+        _net = on;
+        Build(kind);
+    }
+
+    void Build(string kind)
+    {
+        var body = kind == "md" ? MarkdownRenderer.ToHtml(State.CanvasText) : null;
+        _html = CanvasHelper.PreviewHtml(kind, State.CanvasText, _net, body);
+    }
+
+    async Task CopyAll() => await JS.InvokeVoidAsync("chat.copyText", State.CanvasText);
+
+    async Task Ask()
+    {
+        var q = _ask;
+        _ask = "";
+        _preview = false;
+        await State.CanvasAskAsync(q);
+    }
+
+    async Task OnAskKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey && !State.IsStreaming && !string.IsNullOrWhiteSpace(_ask)) await Ask();
+    }
+}

@@ -2698,6 +2698,7 @@ public partial class ChatState
         if (PromptsOpen) { ClosePrompts(); return true; }
         if (QuickModelOpen) { CloseQuickModel(); return true; }
         if (TagEditTarget != null) { CloseTagEdit(); return true; }
+        if (CanvasOpen) { CloseCanvas(); return true; }
         if (ContextTarget != null) { CloseContext(); return true; }
         if (TemplatePickerOpen) { CloseTemplatePicker(); return true; }
         if (Picker != null) { ClosePicker(); return true; }

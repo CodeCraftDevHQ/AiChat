@@ -1091,5 +1091,16 @@ public static class Translations
         ["مدل، حافظه و دمای عامل"] = "Agent model, memory and temperature",
         ["عامل ساده (بدون پروفایل)"] = "Plain agent (no profile)",
         ["خاموش کردن حالت عامل"] = "Turn agent mode off",
+        ["بوم"] = "Canvas",
+        ["بوم (ویرایش و پیش‌نمایش)"] = "Canvas (edit and preview)",
+        ["کد"] = "Code",
+        ["پیش‌نمایش"] = "Preview",
+        ["اجرای دوباره"] = "Reload",
+        ["اجازه‌ی بارگذاری از اینترنت در پیش‌نمایش (مثلاً کتابخانه‌ها)"] = "Allow internet in the preview (e.g. libraries)",
+        ["پیش‌نمایش در یک محیط ایزوله اجرا می‌شود و به برنامه و گفتگوها دسترسی ندارد."] = "The preview runs in an isolated frame and cannot reach the app or your chats.",
+        ["از مدل بخواه این را تغییر دهد... (مثلاً: دکمه‌ی خروج اضافه کن)"] = "Ask the model to change this... (e.g. add an exit button)",
+        ["ارسال به مدل"] = "Send to model",
+        ["ذخیره به‌صورت فایل"] = "Save as file",
+        ["کپی کل متن"] = "Copy all",
     };
 }
