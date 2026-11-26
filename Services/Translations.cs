@@ -1172,5 +1172,7 @@ public static class Translations
         ["انتخاب فایل خروجی ChatGPT یا Claude"] = "Choose the ChatGPT or Claude export file",
         ["در حال خواندن…"] = "Reading…",
         ["انتخاب فایل خروجی ChatGPT / Claude (zip یا conversations.json)"] = "Choose ChatGPT / Claude export file (zip or conversations.json)",
+        ["نمایش {0} پیام قبلی"] = "Show {0} earlier messages",
+        ["{0} پیام مخفی"] = "{0} hidden",
     };
 }

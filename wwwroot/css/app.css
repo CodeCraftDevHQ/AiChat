@@ -1009,3 +1009,5 @@ details.toolbox > .toollist { display: flex; flex-direction: column; gap: 4px; }
 .canvas-frame { flex: 1; width: 100%; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
 .canvas-ask { display: flex; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
 .canvas-ask .inp { flex: 1; }
+
+.load-earlier { display: flex; justify-content: center; padding: 8px 0 14px; }

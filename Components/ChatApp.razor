@@ -131,6 +131,7 @@
             else
             {
                 var msgs = State.Active.Messages;
+                var start = ThreadStart(State.Active);
                 <div class="thread">
                     @if (State.Active?.ParentId != null)
                     {
@@ -142,7 +143,13 @@
                             }
                         </div>
                     }
-                    @for (var i = 0; i < msgs.Count; i++)
+                    @if (start > 0)
+                    {
+                        <div class="load-earlier">
+                            <button class="btn" @onclick="ShowEarlier">⬆ @L.F("نمایش {0} پیام قبلی", Math.Min(PageSize, start)) <small class="muted">(@L.F("{0} پیام مخفی", start))</small></button>
+                        </div>
+                    }
+                    @for (var i = start; i < msgs.Count; i++)
                     {
                         var last = i == msgs.Count - 1;
                         @if (i > 0 && i == State.Active!.SummaryUpTo)
@@ -517,6 +524,12 @@
                 StateHasChanged();
             }
 
+            if (_showFrom > 0)
+            {
+                _showFrom = 0;   // the find bar searches the page, so every message has to be there
+                StateHasChanged();
+                await Task.Delay(60);
+            }
             await _searchInput.FocusAsync();
             if (_searchText.Length > 0) await RunSearch();
         }
@@ -562,9 +575,39 @@
     void ToggleRail() => _railOpen = !_railOpen;
     void CloseRail() => _railOpen = false;
 
+    // Long chats: only the newest messages are drawn; the rest appears on request (keeps the page fast).
+    const int InitialShown = 40, PageSize = 30;
+    string? _threadConv;
+    int _showFrom;
+    bool _restoreTop;
+
+    int ThreadStart(Conversation c)
+    {
+        if (_threadConv != c.Id)
+        {
+            _threadConv = c.Id;
+            _showFrom = c.Messages.Count > InitialShown + 10 ? c.Messages.Count - InitialShown : 0;
+        }
+        _showFrom = Math.Clamp(_showFrom, 0, c.Messages.Count);
+        return _showFrom;
+    }
+
+    async Task ShowEarlier()
+    {
+        await JS.InvokeVoidAsync("chat.holdTop", "messages");
+        _showFrom = Math.Max(0, _showFrom - PageSize);
+        _restoreTop = true;
+    }
+
     async Task GoToQuestion(int index)
     {
         if (State.IsNarrow) _railOpen = false;
+        if (index < _showFrom)
+        {
+            _showFrom = Math.Max(0, index - 2);
+            StateHasChanged();
+            await Task.Delay(60);
+        }
         await JS.InvokeVoidAsync("chat.scrollToMsg", index);
     }
 
@@ -630,6 +673,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_restoreTop)
+        {
+            _restoreTop = false;
+            await JS.InvokeVoidAsync("chat.restoreTop", "messages");
+        }
+
         if (!ReferenceEquals(_viewerShown, State.Viewer))
         {
             _viewerShown = State.Viewer;

@@ -288,6 +288,20 @@ window.chat = {
         setTimeout(() => target.classList.remove('flash'), 1400);
     },
 
+    // keep the visible message in place while older messages are added above it
+    holdTop(id) {
+        const el = document.getElementById(id);
+        if (el) el.__prevHeight = el.scrollHeight;
+    },
+
+    restoreTop(id) {
+        const el = document.getElementById(id);
+        if (!el || el.__prevHeight == null) return;
+        el.__stick = false;
+        el.scrollTop += el.scrollHeight - el.__prevHeight;
+        el.__prevHeight = null;
+    },
+
     scrollToBottom(id) {
         const el = document.getElementById(id);
         if (!el) return;
