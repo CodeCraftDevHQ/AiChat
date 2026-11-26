@@ -350,7 +350,7 @@ public static class ProviderDefaults
         new("Together AI", ProviderType.OpenAiCompatible, "https://api.together.xyz/v1"),
         new("Ollama (محلی)", ProviderType.OpenAiCompatible, "http://localhost:11434/v1"),
         new("LM Studio (محلی)", ProviderType.OpenAiCompatible, "http://localhost:1234/v1"),
-        new("Fooocus-API (محلی)", ProviderType.FooocusApi, "http://127.0.0.1:8888"),
+        new("Fooocus-API (محلی)", ProviderType.Custom, "http://127.0.0.1:8888", AiChat.Services.ConnectorTemplates.FooocusJson),
         new("Viggle (تصویر، ویدیو، سه‌بعدی)", ProviderType.Custom, "https://apis.viggle.ai/v1", AiChat.Services.ConnectorTemplates.ViggleJson),
         new("اتصال سفارشی (JSON)", ProviderType.Custom, "http://127.0.0.1:8000"),
     };

@@ -173,4 +173,30 @@ public class ConnectorFileTests
         Assert.Same(root, ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = "x" }));
         Assert.Empty(ConnectorSpec.ModeIds(root));
     }
+
+    [Fact]
+    public void Fooocus_is_a_provider_preset_with_a_mode_menu()
+    {
+        Assert.DoesNotContain(ConnectorTemplates.All, t => t.Name.StartsWith("Fooocus"));
+        var p = ProviderDefaults.Presets.Single(x => x.Name.StartsWith("Fooocus"));
+        Assert.Equal(ProviderType.Custom, p.Type);
+        Assert.Equal("http://127.0.0.1:8888", p.BaseUrl);
+        Assert.Null(ConnectorSpec.Validate(p.Json));
+
+        var root = ConnectorSpec.TryParse(p.Json, out _)!;
+        var ids = ConnectorSpec.ModeIds(root);
+        Assert.Equal(6, ids.Count);
+
+        var t2i = ConnectorSpec.Resolve(root, new Dictionary<string, string>());
+        Assert.Equal("/v1/generation/text-to-image", t2i["request"]!["path"]!.ToString());
+        var upscale = ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = ids.Single(x => x.StartsWith("Upscale")) });
+        Assert.Equal("/v2/generation/image-upscale-vary", upscale["request"]!["path"]!.ToString());
+        var describe = ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = ids.Single(x => x.StartsWith("Describe")) });
+        Assert.Equal("/v1/tools/describe-image", describe["request"]!["path"]!.ToString());
+
+        // the model list and the key header are shared by every mode; "seed" stays one shared input
+        Assert.Equal("/v1/engines/all-models", describe["models"]!["path"]!.ToString());
+        Assert.Equal("X-API-KEY", describe["auth"]!["name"]!.ToString());
+        Assert.Contains(ConnectorSpec.Inputs(p.Json), i => i.Id == "seed");
+    }
 }
