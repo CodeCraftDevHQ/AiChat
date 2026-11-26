@@ -3051,7 +3051,7 @@ public partial class ChatState
         conv.Model = CurrentModel;
         Notice = null;
 
-        var reply = new ChatMessage { Role = "assistant", Model = $"{provider.Name} · {CurrentModel}" };
+        var reply = new ChatMessage { Role = "assistant", Model = ReplyLabel(provider, CurrentModel) };
         conv.Messages.Add(reply);
         await RunTurnAsync(conv, reply, provider, CurrentModel);
     }
@@ -3126,10 +3126,14 @@ public partial class ChatState
 
     // ------------------------------------------------------------ sending
 
+    /// <summary>Caption of an assistant reply; model-less (generator) providers show only the provider name.</summary>
+    public static string ReplyLabel(ProviderConfig provider, string? model)
+        => string.IsNullOrWhiteSpace(model) ? provider.Name : $"{provider.Name} · {model}";
+
     public string? ValidateSend()
     {
         if (CurrentProvider == null) return L["ابتدا از بخش تنظیمات یک API اضافه کنید."];
-        if (string.IsNullOrWhiteSpace(CurrentModel)) return L["یک مدل انتخاب کنید (یا نام مدل را در تنظیمات وارد کنید)."];
+        if (string.IsNullOrWhiteSpace(CurrentModel) && !CurrentProvider.IsGenerator) return L["یک مدل انتخاب کنید (یا نام مدل را در تنظیمات وارد کنید)."];
         return null;
     }
 
@@ -3170,7 +3174,7 @@ public partial class ChatState
         conv.Model = CurrentModel;
         conv.Messages.Add(new ChatMessage { Role = "user", Content = text, Attachments = attachments });
 
-        var reply = new ChatMessage { Role = "assistant", Model = $"{provider.Name} · {CurrentModel}" };
+        var reply = new ChatMessage { Role = "assistant", Model = ReplyLabel(provider, CurrentModel) };
         conv.Messages.Add(reply);
 
         await RunTurnAsync(conv, reply, provider, CurrentModel);
@@ -3192,7 +3196,7 @@ public partial class ChatState
         conv.ProviderId = provider.Id;
         conv.Model = CurrentModel;
 
-        var reply = new ChatMessage { Role = "assistant", Model = $"{provider.Name} · {CurrentModel}" };
+        var reply = new ChatMessage { Role = "assistant", Model = ReplyLabel(provider, CurrentModel) };
         conv.Messages.Add(reply);
         Notice = null;
 
