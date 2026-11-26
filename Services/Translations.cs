@@ -1174,5 +1174,10 @@ public static class Translations
         ["انتخاب فایل خروجی ChatGPT / Claude (zip یا conversations.json)"] = "Choose ChatGPT / Claude export file (zip or conversations.json)",
         ["نمایش {0} پیام قبلی"] = "Show {0} earlier messages",
         ["{0} پیام مخفی"] = "{0} hidden",
+        ["بارگذاری هوشمند ابزارها (کم‌کردن توکن)"] = "Smart tool loading (saves tokens)",
+        ["تعریف کامل هر ابزار با هر پیام فرستاده می‌شود و وقتی ابزارها زیاد باشند هزاران توکن می‌شود. با این گزینه فقط یک فهرست کوتاه (نام و یک خط) فرستاده می‌شود و مدل با ابزار load_tools فقط ابزارهای لازم را کامل بارگذاری می‌کند. هزینه: وقتی ابزاری لازم شود یک رفت‌وبرگشت اضافه."] = "The full definition of every tool is sent with every message and becomes thousands of tokens when there are many tools. With this option only a short catalog (name and one line) is sent and the model loads just the tools it needs with the load_tools tool. Cost: one extra round trip when a tool is needed.",
+        ["بارگذاری هوشمند ابزارها"] = "Smart tool loading",
+        ["شروع از چند ابزار به بالا (بجز ساعت و ماشین‌حساب)"] = "Start above this many tools (besides clock and calculator)",
+        ["حد شروع بارگذاری هوشمند (تعداد ابزار)"] = "Smart loading threshold (number of tools)",
     };
 }

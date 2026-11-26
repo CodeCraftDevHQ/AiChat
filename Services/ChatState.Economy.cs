@@ -68,20 +68,32 @@ public partial class ChatState
     int ToolDefTokens(Conversation conv, ProviderConfig? provider)
     {
         if (provider == null || !ToolsApply(provider, PersonaOf(conv), conv.Agent ? true : conv.Tools)) return 0;
-        var chars = 0;
+        var defs = new List<(string Name, string Desc, int Chars)>();
         try
         {
             var set = BuiltInTools.Build(ToolOpts, Search, SearchEngine, SearchKey, SearchBaseUrl, SearchOpts, null, MemoryTools(conv));
-            chars += set.Tools.Sum(t => t.Name.Length + t.Description.Length + (t.Parameters?.ToJsonString().Length ?? 0));
+            defs.AddRange(set.Tools.Select(t => (t.Name, t.Description, t.Name.Length + t.Description.Length + (t.Parameters?.ToJsonString().Length ?? 0))));
             if (ToolOpts.McpEnabled)
                 foreach (var cfg in McpServers.Where(McpUsable))
                     if (McpTools.TryGetValue(cfg.Id, out var infos))
-                        chars += infos.Where(i => !cfg.DisabledTools.Contains(i.Name)).Sum(i => i.Name.Length + i.Description.Length + i.Schema.ToJsonString().Length);
+                        defs.AddRange(infos.Where(i => !cfg.DisabledTools.Contains(i.Name)).Select(i => (i.Name, i.Description, i.Name.Length + i.Description.Length + i.Schema.ToJsonString().Length)));
             if (ToolOpts.CustomEnabled && CustomTools.Count > 0)
-                chars += CustomToolBuilder.BuildAll(CustomTools, ToolOpts.Code, _http, new HashSet<string>())
-                    .Sum(t => t.Name.Length + t.Description.Length + (t.Parameters?.ToJsonString().Length ?? 0));
+                defs.AddRange(CustomToolBuilder.BuildAll(CustomTools, ToolOpts.Code, _http, new HashSet<string>())
+                    .Select(t => (t.Name, t.Description, t.Name.Length + t.Description.Length + (t.Parameters?.ToJsonString().Length ?? 0))));
         }
         catch { }
+
+        var chars = defs.Sum(d => d.Chars);
+        if (ToolOpts.LazyLoad)
+        {
+            _loadedTools.TryGetValue(conv.Id, out var loaded);
+            var heavy = defs.Where(d => !LazyTools.Core.Contains(d.Name)).ToList();
+            if (LazyTools.ShouldDefer(heavy.Count, ToolOpts.LazyMin))
+            {
+                var wait = heavy.Where(d => loaded == null || !loaded.Contains(d.Name)).ToList();
+                chars = defs.Sum(d => d.Chars) - wait.Sum(d => d.Chars) + wait.Sum(d => d.Name.Length + LazyTools.ShortDesc(d.Desc).Length + 4) + 250;
+            }
+        }
         return chars / 3;
     }
 }

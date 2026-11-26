@@ -554,6 +554,17 @@
                             </details>
 
                             <details class="adv-search">
+                                <summary id="set380">🧩 @L["بارگذاری هوشمند ابزارها (کم‌کردن توکن)"]</summary>
+                                <p class="muted small">@L["تعریف کامل هر ابزار با هر پیام فرستاده می‌شود و وقتی ابزارها زیاد باشند هزاران توکن می‌شود. با این گزینه فقط یک فهرست کوتاه (نام و یک خط) فرستاده می‌شود و مدل با ابزار load_tools فقط ابزارهای لازم را کامل بارگذاری می‌کند. هزینه: وقتی ابزاری لازم شود یک رفت‌وبرگشت اضافه."]</p>
+                                <label id="set381" class="chk"><input type="checkbox" checked="@to.LazyLoad" @onchange="e => ToolOpt(o => o.LazyLoad = e.Value is true)" /> @L["بارگذاری هوشمند ابزارها"]</label>
+                                @if (to.LazyLoad)
+                                {
+                                    <label id="set382" class="lbl">@L["شروع از چند ابزار به بالا (بجز ساعت و ماشین‌حساب)"]: @to.LazyMin</label>
+                                    <input type="range" class="range" min="2" max="30" step="1" value="@to.LazyMin" @oninput="e => ToolOpt(o => o.LazyMin = Math.Clamp(ToInt(e), 2, 30))" />
+                                }
+                            </details>
+
+                            <details class="adv-search">
                                 <summary id="set320">🤖 @L["حالت عامل"]</summary>
                                 <p class="muted small">@L["با روشن کردن «حالت عامل» از منوی کادر چت، مدل کار را مرحله‌به‌مرحله انجام می‌دهد: اول برنامه می‌نویسد، بعد با ابزارها جلو می‌رود و وضعیت مراحل را زیر پاسخ نشان می‌دهد. برای ایمنی، «پرسیدن قبل از اجرای ابزار» را روشن نگه دارید."]</p>
                                 <label id="set321" class="lbl">@L["حداکثر دفعات استفاده از ابزار در یک پاسخ (حالت عامل)"]: @to.AgentRounds</label>

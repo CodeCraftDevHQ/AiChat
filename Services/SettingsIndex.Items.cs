@@ -224,6 +224,9 @@ public static partial class SettingsIndex
         ("set365", "economy", "آنچه به مدل فرستاده می‌شود"),
         ("set370", "data", "وارد کردن گفتگوها از ChatGPT یا Claude"),
         ("set371", "data", "انتخاب فایل خروجی ChatGPT / Claude (zip یا conversations.json)"),
+        ("set380", "tools", "بارگذاری هوشمند ابزارها (کم‌کردن توکن)"),
+        ("set381", "tools", "بارگذاری هوشمند ابزارها"),
+        ("set382", "tools", "حد شروع بارگذاری هوشمند (تعداد ابزار)"),
         ("set94b", "data", "ثبت پاسخ خام مدل‌ها در لاگ (برای عیب‌یابی)"),
     };
 }

@@ -27,12 +27,18 @@ public class ToolDef
     public string Source = "";
     /// <summary>Text shown in the permission question instead of the plain argument list.</summary>
     public Func<JsonObject, string>? Preview;
+    /// <summary>Internal helper tool: no call line in the answer and no record in the chat history.</summary>
+    public bool Quiet;
 }
 
 /// <summary>The tools offered to the model for one request, with the limits.</summary>
 public class ToolSet
 {
     public List<ToolDef> Tools = new();
+    /// <summary>Tools whose full definition is not sent yet (see <see cref="LazyTools"/>).</summary>
+    public List<ToolDef> Deferred = new();
+    /// <summary>Called with the name of a tool that was loaded.</summary>
+    public Action<string>? OnLoaded;
     public int MaxRounds = 5;
     public int ResultMaxChars = 6000;
     public bool ShowCalls = true;
@@ -44,6 +50,17 @@ public class ToolSet
     public Action<string, string, string>? Record;
 
     public ToolDef? Find(string name) => Tools.FirstOrDefault(t => t.Name == name);
+
+    /// <summary>Moves a deferred tool into the sent tools (null = there is no such deferred tool).</summary>
+    public ToolDef? Load(string name)
+    {
+        var t = Deferred.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (t == null) return Tools.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+        Deferred.Remove(t);
+        Tools.Add(t);
+        try { OnLoaded?.Invoke(t.Name); } catch { }
+        return t;
+    }
 
     /// <summary>OpenAI "tools" array.</summary>
     public JsonArray ToOpenAi()
@@ -96,7 +113,8 @@ public class ToolSet
     public async Task<string> ExecuteAsync(string name, string? argsJson, CancellationToken ct)
     {
         var result = await ExecuteCoreAsync(name, argsJson, ct);
-        try { Record?.Invoke(name, argsJson ?? "", result); } catch { }
+        if (Find(name)?.Quiet != true)
+            try { Record?.Invoke(name, argsJson ?? "", result); } catch { }
         return result;
     }
 
@@ -104,8 +122,16 @@ public class ToolSet
     async Task<string> ExecuteCoreAsync(string name, string? argsJson, CancellationToken ct)
     {
         var tool = Find(name);
-        if (tool == null) return $"Error: unknown tool '{name}'.";
+        if (tool == null)
+        {
+            // the model called a tool that was not loaded: load it and tell it the parameters
+            var late = Load(name);
+            if (late != null && !ReferenceEquals(late, tool))
+                return $"The tool '{late.Name}' was not loaded yet; it is loaded now. Call it again with these parameters: {late.Parameters.ToJsonString()}";
+            return $"Error: unknown tool '{name}'.";
+        }
         var args = ParseArgs(argsJson);
+        if (tool.Name == LazyTools.LoaderName) return LazyTools.RunLoader(this, args);
         try
         {
             if (Approve != null && !await Approve(tool, args)) return "The user did not allow this tool call.";
@@ -131,6 +157,7 @@ public class ToolSet
     public string CallLine(string name, string? argsJson)
     {
         var tool = Find(name);
+        if (tool?.Quiet == true) return "";
         var args = ParseArgs(argsJson);
         var first = args.Select(kv => kv.Value is JsonValue v && v.TryGetValue<string>(out var s) ? s : kv.Value?.ToJsonString())
             .FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
@@ -153,6 +180,10 @@ public static class ToolMarks
 public class ToolOptions
 {
     public bool Enabled { get; set; } = true;
+    /// <summary>Smart tool loading: with many tools only a short catalog is sent; the model loads what it needs.</summary>
+    public bool LazyLoad { get; set; } = true;
+    /// <summary>Smart loading starts when there are more than this many tools besides the small core ones.</summary>
+    public int LazyMin { get; set; } = 6;
     /// <summary>Use the tools of the MCP servers (when tools are on).</summary>
     public bool McpEnabled { get; set; } = true;
     public bool DateTime { get; set; } = true;

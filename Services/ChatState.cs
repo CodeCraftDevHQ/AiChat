@@ -3440,6 +3440,9 @@ public partial class ChatState
     }
 
     /// <summary>Gives the (already copied) provider its tools for this chat and returns the system prompt with the tool notes added.</summary>
+    /// <summary>Tools the model loaded in a chat (kept until the app closes, so they stay available in the next messages).</summary>
+    readonly Dictionary<string, HashSet<string>> _loadedTools = new();
+
     async Task<string> PrepareToolsAsync(Conversation conv, ProviderConfig provider, Project? project, string system, List<KnowledgeHit> kbToolHits, CancellationToken ct, Action<ToolRecord>? onRecord = null, ChatMessage? agentTarget = null)
     {
         var agent = conv.Agent && agentTarget != null;
@@ -3478,6 +3481,13 @@ public partial class ChatState
                 provider.Tools.MaxRounds = Math.Max(provider.Tools.MaxRounds, AgentProfiles.EffectiveRounds(profile, ToolOpts.AgentRounds));
                 var lastPlan = conv.Messages.TakeWhile(m => !ReferenceEquals(m, agentTarget)).LastOrDefault(m => m.Role == "assistant" && m.Plan != null)?.Plan;
                 system = string.Join("\n\n", new[] { system, AgentPlan.SystemNote(lastPlan, ToolOpts.AgentPrompt), AgentProfiles.SystemText(profile) }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            }
+            if (ToolOpts.LazyLoad && provider.Tools.Tools.Count > 0)
+            {
+                if (!_loadedTools.TryGetValue(conv.Id, out var loadedNames)) _loadedTools[conv.Id] = loadedNames = new HashSet<string>();
+                provider.Tools.OnLoaded = n => loadedNames.Add(n);
+                var lazyNote = LazyTools.Apply(provider.Tools, loadedNames, ToolOpts.LazyMin);
+                if (lazyNote.Length > 0) system = string.Join("\n\n", new[] { system, lazyNote }.Where(x => !string.IsNullOrWhiteSpace(x)));
             }
             if (provider.Tools.Tools.Count == 0) provider.Tools = null;
             else if (!string.IsNullOrWhiteSpace(ToolOpts.ExtraPrompt))
