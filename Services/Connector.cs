@@ -186,8 +186,45 @@ public static class ConnectorSpec
         catch (JsonException) { return null; }
     }
 
-    public static List<ConnInput> Inputs(string? json) =>
-        ParseInputs(TryParse(json, out _)?["inputs"] as JsonArray);
+    public static List<ConnInput> Inputs(string? json, IReadOnlyDictionary<string, string>? values = null) =>
+        ParseInputs(Effective(json, values)?["inputs"] as JsonArray);
+
+    /// <summary>The ids of the "modes" of a multi-mode connector (empty for a normal one).</summary>
+    public static List<string> ModeIds(JsonObject? root) =>
+        root?["modes"] is JsonArray a ? a.OfType<JsonObject>().Select(m => JPath.Text(m["id"])).Where(x => x.Length > 0).ToList() : new List<string>();
+
+    /// <summary>The connector as it applies to the user's chosen mode (see <see cref="Resolve"/>); null when the JSON is invalid.</summary>
+    public static JsonObject? Effective(string? json, IReadOnlyDictionary<string, string>? values) =>
+        TryParse(json, out _) is { } root ? Resolve(root, values) : null;
+
+    /// <summary>
+    /// A connector can have "modes": [ { "id": "Image", "kind": ..., "_help": ..., "inputs": [...], "request": {...}, "job": {...} }, ... ].
+    /// The user picks one in a "Mode" menu (input id "mode"); its keys replace the same keys of the top level and the
+    /// "modes" list is removed. Without "modes" the connector is returned unchanged.
+    /// </summary>
+    public static JsonObject Resolve(JsonObject root, IReadOnlyDictionary<string, string>? values)
+    {
+        var ids = ModeIds(root);
+        if (ids.Count == 0) return root;
+        var chosen = values != null && values.TryGetValue("mode", out var v) && ids.Contains(v) ? v : ids[0];
+        var result = (JsonObject)root.DeepClone();
+        result.Remove("modes");
+        var mode = ((JsonArray)root["modes"]!).OfType<JsonObject>().First(m => JPath.Text(m["id"]) == chosen);
+        foreach (var (k, n) in mode)
+            if (k is not ("id" or "label")) result[k] = n?.DeepClone();
+
+        var inputs = new JsonArray();
+        inputs.Add(new JsonObject
+        {
+            ["id"] = "mode", ["label"] = "Mode", ["type"] = "select",
+            ["options"] = new JsonArray(ids.Select(i => (JsonNode?)JsonValue.Create(i)).ToArray()),
+            ["default"] = ids[0],
+        });
+        if (result["inputs"] is JsonArray own)
+            foreach (var it in own.ToList()) inputs.Add(it?.DeepClone());
+        result["inputs"] = inputs;
+        return result;
+    }
 
     /// <summary>The "controls" of a normal (non-connector) API: a JSON array in the same format as connector inputs.</summary>
     public static List<ConnInput> ControlInputs(string? json)
@@ -241,6 +278,20 @@ public static class ConnectorSpec
     {
         var root = TryParse(json, out var err);
         if (root == null) return err;
+        var modes = ModeIds(root);
+        if (root["modes"] != null && modes.Count == 0) return "\"modes\" needs at least one mode with an \"id\".";
+        if (modes.Count > 0)
+        {
+            if (modes.Count != modes.Distinct().Count()) return "Mode ids must be unique.";
+            foreach (var id in modes)
+                if (ValidateRoot(Resolve(root, new Dictionary<string, string> { ["mode"] = id })) is { } e) return id + ": " + e;
+            return null;
+        }
+        return ValidateRoot(root);
+    }
+
+    static string? ValidateRoot(JsonObject root)
+    {
         try
         {
             if (root["request"] is not JsonObject req) return "Missing \"request\" object.";
@@ -330,7 +381,7 @@ public class ConnectorProvider : IChatProvider
 
     public async Task<List<string>> ListModelsAsync(ProviderConfig cfg, CancellationToken ct)
     {
-        var root = ConnectorSpec.TryParse(cfg.ConnectorJson, out var err) ?? throw new InvalidOperationException(err);
+        var root = ConnectorSpec.TryParse(cfg.ConnectorJson, out var err) is { } parsed ? ConnectorSpec.Resolve(parsed, cfg.ConnectorInputs) : throw new InvalidOperationException(err);
         if (root["models"] is not JsonObject m) return new List<string>();
 
         if (m["static"] is JsonArray st)
@@ -384,7 +435,7 @@ sealed class ConnectorRun
         _system = system ?? "";
         _onImage = onImage;
         _ct = ct;
-        _spec = ConnectorSpec.TryParse(cfg.ConnectorJson, out var err) ?? throw new InvalidOperationException(err);
+        _spec = ConnectorSpec.TryParse(cfg.ConnectorJson, out var err) is { } parsedSpec ? ConnectorSpec.Resolve(parsedSpec, cfg.ConnectorInputs) : throw new InvalidOperationException(err);
 
         var last = history.LastOrDefault(m => m.Role == "user");
         _prompt = last?.Content?.Trim() ?? "";
@@ -563,7 +614,7 @@ sealed class ConnectorRun
     }
 
     JsonNode? InputValue(string id) =>
-        ConnectorSpec.InputValue(ConnectorSpec.Inputs(_cfg.ConnectorJson), _cfg.ConnectorInputs, id);
+        ConnectorSpec.InputValue(ConnectorSpec.Inputs(_cfg.ConnectorJson, _cfg.ConnectorInputs), _cfg.ConnectorInputs, id);
 
     JsonNode? Expand(JsonNode? node) => Tpl.Expand(node, Resolve);
 

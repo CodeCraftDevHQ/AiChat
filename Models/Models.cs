@@ -333,7 +333,7 @@ public class Project
 /// <summary>Result of testing one model with a tiny message (saved between app runs).</summary>
 public record ModelTestResult(bool Ok, string? Error, bool RateLimited = false, DateTime? At = null);
 
-public record Preset(string Name, ProviderType Type, string BaseUrl);
+public record Preset(string Name, ProviderType Type, string BaseUrl, string? Json = null);
 
 public static class ProviderDefaults
 {
@@ -351,6 +351,7 @@ public static class ProviderDefaults
         new("Ollama (محلی)", ProviderType.OpenAiCompatible, "http://localhost:11434/v1"),
         new("LM Studio (محلی)", ProviderType.OpenAiCompatible, "http://localhost:1234/v1"),
         new("Fooocus-API (محلی)", ProviderType.FooocusApi, "http://127.0.0.1:8888"),
+        new("Viggle (تصویر، ویدیو، سه‌بعدی)", ProviderType.Custom, "https://apis.viggle.ai/v1", AiChat.Services.ConnectorTemplates.ViggleJson),
         new("اتصال سفارشی (JSON)", ProviderType.Custom, "http://127.0.0.1:8000"),
     };
 

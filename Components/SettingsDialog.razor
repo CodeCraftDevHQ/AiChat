@@ -260,7 +260,7 @@
                                             <button class="btn" type="button" @onclick="() => { _editing.ConnectorJson = string.Empty; _editing.ConnectorInputs = new(); }">@L["پاک کردن"]</button>
                                         </div>
 
-                                        @foreach (var inp in ConnectorSpec.Inputs(_editing.ConnectorJson))
+                                        @foreach (var inp in ConnectorSpec.Inputs(_editing.ConnectorJson, _editing.ConnectorInputs))
                                         {
                                             @if (inp.Type != "bool") { <label class="lbl">@L[inp.Label]</label> }
                                             @InputField(inp)
@@ -959,7 +959,7 @@ else if (_dlg == 2)
 
     /// <summary>The "_help" sentence of the connector in the editor (templates describe themselves there).</summary>
     string ConnectorHelp() =>
-        _editing != null && ConnectorSpec.TryParse(_editing.ConnectorJson, out _) is { } o ? JPath.Text(o["_help"]) : "";
+        _editing != null && ConnectorSpec.Effective(_editing.ConnectorJson, _editing.ConnectorInputs) is { } o ? JPath.Text(o["_help"]) : "";
 
     record SectionItem(string Key, string Title);
 
@@ -1263,6 +1263,13 @@ else if (_dlg == 2)
         _editing.Name = L[preset.Name];
         _editing.Type = preset.Type;
         _editing.BaseUrl = preset.BaseUrl;
+        if (preset.Json != null)
+        {
+            _editing.ConnectorJson = preset.Json.Trim();
+            _editing.ConnectorInputs = new();
+            _modelsText = "";
+            _status = L["الگو بارگذاری شد؛ در صورت نیاز آدرس و کلید را تنظیم کنید."];
+        }
     }
 
     void OnTypeChanged()

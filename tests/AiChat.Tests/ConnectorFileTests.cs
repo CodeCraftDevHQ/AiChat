@@ -102,11 +102,75 @@ public class ConnectorFileTests
     }
 
     [Fact]
-    public void Viggle_template_is_valid_and_uses_the_video_file()
+    public void Viggle_is_a_provider_preset_not_a_template()
     {
-        var t = ConnectorTemplates.All.Single(x => x.Name.StartsWith("Viggle"));
-        Assert.Null(ConnectorSpec.Validate(t.Json));
-        Assert.Contains("{{video1_base64}}", t.Json);
-        Assert.Contains("\"/motions\"", t.Json);
+        Assert.DoesNotContain(ConnectorTemplates.All, t => t.Name.StartsWith("Viggle"));
+        var p = ProviderDefaults.Presets.Single(x => x.Name.StartsWith("Viggle"));
+        Assert.Equal(ProviderType.Custom, p.Type);
+        Assert.Equal("https://apis.viggle.ai/v1", p.BaseUrl);
+        Assert.NotNull(p.Json);
+        Assert.Null(ConnectorSpec.Validate(p.Json));
+    }
+
+    [Fact]
+    public void Viggle_modes_switch_the_request_and_the_inputs()
+    {
+        var json = ProviderDefaults.Presets.Single(x => x.Name.StartsWith("Viggle")).Json!;
+        var root = ConnectorSpec.TryParse(json, out _)!;
+        var ids = ConnectorSpec.ModeIds(root);
+        Assert.True(ids.Count >= 7);
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+
+        var first = ConnectorSpec.Resolve(root, new Dictionary<string, string>());
+        Assert.Equal("/images", first["request"]!["path"]!.ToString());
+        Assert.Equal("mode", ConnectorSpec.Inputs(json)[0].Id);
+        Assert.Equal(ids, ConnectorSpec.Inputs(json)[0].Options);
+
+        var up = ids.Single(i => i.Contains("upscale"));
+        var other = ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = up });
+        Assert.Equal("/videos/super-resolution", other["request"]!["path"]!.ToString());
+        Assert.Null(other["modes"]);
+        Assert.NotEqual(ConnectorSpec.Inputs(json).Select(i => i.Id), ConnectorSpec.Inputs(json, new Dictionary<string, string> { ["mode"] = up }).Select(i => i.Id));
+    }
+
+    [Fact]
+    public void Viggle_unknown_mode_falls_back_to_the_first()
+    {
+        var json = ProviderDefaults.Presets.Single(x => x.Name.StartsWith("Viggle")).Json!;
+        var root = ConnectorSpec.TryParse(json, out _)!;
+        var r = ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = "nope" });
+        Assert.Equal("/images", r["request"]!["path"]!.ToString());
+    }
+
+    [Fact]
+    public void Viggle_input_ids_are_unique_across_modes()
+    {
+        var json = ProviderDefaults.Presets.Single(x => x.Name.StartsWith("Viggle")).Json!;
+        var root = ConnectorSpec.TryParse(json, out _)!;
+        var all = ConnectorSpec.ModeIds(root)
+            .SelectMany(m => ConnectorSpec.Inputs(json, new Dictionary<string, string> { ["mode"] = m }).Where(i => i.Id != "mode").Select(i => i.Id)).ToList();
+        Assert.Equal(all.Count, all.Distinct().Count());
+    }
+
+    [Fact]
+    public void Validate_checks_every_mode()
+    {
+        const string bad = """
+        { "modes": [
+          { "id": "A", "request": { "path": "/a" }, "response": { "type": "binary" } },
+          { "id": "B", "response": { "type": "binary" } } ] }
+        """;
+        var err = ConnectorSpec.Validate(bad);
+        Assert.NotNull(err);
+        Assert.StartsWith("B:", err);
+        Assert.Null(ConnectorSpec.Validate(bad.Replace("{ \"id\": \"B\",", "{ \"id\": \"B\", \"request\": { \"path\": \"/b\" },")));
+    }
+
+    [Fact]
+    public void Connector_without_modes_is_unchanged()
+    {
+        var root = ConnectorSpec.TryParse(Viggle, out _)!;
+        Assert.Same(root, ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = "x" }));
+        Assert.Empty(ConnectorSpec.ModeIds(root));
     }
 }

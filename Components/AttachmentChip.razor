@@ -57,6 +57,10 @@ else if (Attachment.Kind is "video" or "audio" && !Removable)
         <div class="att-media-bar">
             <span class="att-name" dir="auto">@Attachment.Name</span>
             <small class="muted">@Attachment.SizeText</small>
+            @if (CanReuse)
+            {
+                <button class="btn sm" type="button" title="@L["استفاده در پیام بعدی"]" @onclick="Reuse">↪ @L["استفاده در پیام بعدی"]</button>
+            }
             <button class="btn sm" type="button" @onclick="SaveFile">⬇ @L["ذخیره"]</button>
         </div>
     </div>
@@ -73,6 +77,10 @@ else
             <span class="att-name" dir="auto">@Attachment.Name</span>
             <small class="muted">@Attachment.SizeText</small>
         </span>
+        @if (CanReuse && !Removable)
+        {
+            <button class="btn sm att-reuse" type="button" title="@L["استفاده در پیام بعدی"]" @onclick="Reuse" @onclick:stopPropagation="true">↪</button>
+        }
         @if (Removable)
         {
             <button class="att-x inline" title="@L["حذف"]" @onclick="OnRemove" @onclick:stopPropagation="true">×</button>

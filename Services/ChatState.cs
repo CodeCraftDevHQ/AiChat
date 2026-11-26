@@ -300,7 +300,7 @@ public partial class ChatState
     {
         var p = CurrentProvider;
         if (p == null || a.Seed == null) return;
-        if (!ConnectorSpec.Inputs(p.ConnectorJson).Any(i => i.Id == "seed"))
+        if (!ConnectorSpec.Inputs(p.ConnectorJson, p.ConnectorInputs).Any(i => i.Id == "seed"))
         {
             SetNotice(L["API فعلی ورودی «seed» ندارد؛ یک اتصال‌دهندهٔ تصویر (مثلاً Fooocus) انتخاب کنید."]);
             return;

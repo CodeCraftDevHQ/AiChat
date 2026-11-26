@@ -1179,5 +1179,13 @@ public static class Translations
         ["بارگذاری هوشمند ابزارها"] = "Smart tool loading",
         ["شروع از چند ابزار به بالا (بجز ساعت و ماشین‌حساب)"] = "Start above this many tools (besides clock and calculator)",
         ["حد شروع بارگذاری هوشمند (تعداد ابزار)"] = "Smart loading threshold (number of tools)",
+        ["Viggle: تصویر (Viggle Image)"] = "Viggle: image (Viggle Image)",
+        ["Viggle: ویدیو از متن / تصویر (H3)"] = "Viggle: video from text / image (H3)",
+        ["Viggle: ریمیک (ویدیوی حرکت + عکس شخصیت)"] = "Viggle: Remake (motion video + character image)",
+        ["Viggle: ریمیکس (شخصیت + حرکت، پس‌زمینه دلخواه)"] = "Viggle: Remix (character + motion, custom background)",
+        ["Viggle: ارتقای کیفیت ویدیو (۲ برابر)"] = "Viggle: video upscale (2x)",
+        ["Viggle: متن ← انیمیشن سه‌بعدی (FBX / GLB)"] = "Viggle: text → 3D animation (FBX / GLB)",
+        ["Viggle: عکس ← شخصیت سه‌بعدی (vsplat)"] = "Viggle: image → 3D character (vsplat)",
+        ["Viggle (تصویر، ویدیو، سه‌بعدی)"] = "Viggle (image, video, 3D)",
     };
 }
