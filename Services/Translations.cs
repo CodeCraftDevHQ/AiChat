@@ -1188,5 +1188,10 @@ public static class Translations
         ["Viggle: عکس ← شخصیت سه‌بعدی (vsplat)"] = "Viggle: image → 3D character (vsplat)",
         ["Viggle (تصویر، ویدیو، سه‌بعدی)"] = "Viggle (image, video, 3D)",
         ["ElevenLabs (موسیقی، صدا، گفتار)"] = "ElevenLabs (music, voice, speech)",
+        ["دوباره بزنید تا حذف شود"] = "Tap again to delete",
+        ["حذف این API"] = "Delete this API",
+        ["کنترل‌های بیشتر"] = "More controls",
+        ["جستجو در پرامپت، نام فایل و عنوان گفتگو…"] = "Search prompts, file names and chat titles…",
+        ["فایل"] = "File",
     };
 }

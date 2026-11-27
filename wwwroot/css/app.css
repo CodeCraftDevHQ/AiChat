@@ -1012,3 +1012,12 @@ details.toolbox > .toollist { display: flex; flex-direction: column; gap: 4px; }
 
 .load-earlier { display: flex; justify-content: center; padding: 8px 0 14px; }
 .att-file .att-reuse { margin-inline-start: 6px; flex: none; }
+.sheet-del { flex: none; opacity: .7; }
+.sheet-del:hover { opacity: 1; color: #e5484d; }
+.sheet-del.confirm { opacity: 1; color: #fff; background: #e5484d; }
+.gal-item .att-media { margin: 0; }
+.gal-item .att-media video { max-height: 220px; }
+.gal-item .att-media-bar { gap: 6px; }
+.gal-item .att-media-bar .lbl { display: none; }
+.gal-item .att-media-bar .att-name { flex-basis: 100%; }
+.gal-item .att-vctl .btn, .gal-item .att-media-bar .btn { padding: 4px 8px; min-width: 0; }

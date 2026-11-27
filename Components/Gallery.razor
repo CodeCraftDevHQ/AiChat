@@ -16,8 +16,9 @@
                     <button class="@(_kind == "image" ? "on" : "")" @onclick='() => SetKind("image")'>@L["تصویر"]</button>
                     <button class="@(_kind == "video" ? "on" : "")" @onclick='() => SetKind("video")'>@L["ویدیو"]</button>
                     <button class="@(_kind == "audio" ? "on" : "")" @onclick='() => SetKind("audio")'>@L["صدا"]</button>
+                    <button class="@(_kind == "file" ? "on" : "")" @onclick='() => SetKind("file")'>@L["فایل"]</button>
                 </div>
-                <input class="inp" dir="auto" placeholder="@L["جستجو در پرامپت و عنوان گفتگو…"]" @bind="_query" @bind:event="oninput" />
+                <input class="inp" dir="auto" placeholder="@L["جستجو در پرامپت، نام فایل و عنوان گفتگو…"]" @bind="_query" @bind:event="oninput" />
             </div>
             <div class="p-body">
                 @{ var all = Items(); var shown = all.Take(_take).ToList(); }
@@ -76,10 +77,12 @@
                 if (m.Role == "user") { prompt = m.Content; continue; }
                 foreach (var a in m.Attachments)
                 {
-                    if (a.Kind is not ("image" or "video" or "audio")) continue;
-                    if (_kind.Length > 0 && a.Kind != _kind) continue;
+                    // "file" = everything that is not an image, a video or a sound (PDF, zip, 3D models, text ...)
+                    var kind = a.Kind is "image" or "video" or "audio" ? a.Kind : "file";
+                    if (_kind.Length > 0 && kind != _kind) continue;
                     if (_query.Length > 0 &&
-                        !(prompt.Contains(_query, StringComparison.OrdinalIgnoreCase) || conv.Title.Contains(_query, StringComparison.OrdinalIgnoreCase)))
+                        !(prompt.Contains(_query, StringComparison.OrdinalIgnoreCase) || conv.Title.Contains(_query, StringComparison.OrdinalIgnoreCase)
+                          || a.Name.Contains(_query, StringComparison.OrdinalIgnoreCase)))
                         continue;
                     list.Add(new Item(a, prompt, conv));
                 }

@@ -40,6 +40,9 @@ else if (Attachment.Kind is "video" or "audio" && !Removable)
             @if (!Removable)
             {
                 <div class="att-vctl">
+                    <button class="btn sm @(_moreCtl ? "on" : "")" type="button" title="@L["کنترل‌های بیشتر"]" @onclick="() => _moreCtl = !_moreCtl">⋯</button>
+                    @if (_moreCtl)
+                    {
                     <button class="btn sm" type="button" title="@L["۱۰ ثانیه عقب"]" @onclick="() => Skip(-10)">⏪ 10</button>
                     <button class="btn sm" type="button" title="@L["۱۰ ثانیه جلو"]" @onclick="() => Skip(10)">10 ⏩</button>
                     <button class="btn sm" type="button" title="@L["سرعت پخش"]" @onclick="CycleRate">@(_rate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))×</button>
@@ -47,6 +50,7 @@ else if (Attachment.Kind is "video" or "audio" && !Removable)
                     <button class="btn sm" type="button" title="@L["گرفتن این فریم به‌صورت عکس"]" @onclick="CaptureFrame">📷</button>
                     <button class="btn sm" type="button" title="@L["تصویر در تصویر"]" @onclick="Pip">⧉</button>
                     <button class="btn sm" type="button" title="@L["تمام‌صفحه"]" @onclick="Fullscreen">⛶</button>
+                    }
                 </div>
             }
         }
@@ -59,9 +63,9 @@ else if (Attachment.Kind is "video" or "audio" && !Removable)
             <small class="muted">@Attachment.SizeText</small>
             @if (CanReuse)
             {
-                <button class="btn sm" type="button" title="@L["استفاده در پیام بعدی"]" @onclick="Reuse">↪ @L["استفاده در پیام بعدی"]</button>
+                <button class="btn sm" type="button" title="@L["استفاده در پیام بعدی"]" @onclick="Reuse">↪<span class="lbl"> @L["استفاده در پیام بعدی"]</span></button>
             }
-            <button class="btn sm" type="button" @onclick="SaveFile">⬇ @L["ذخیره"]</button>
+            <button class="btn sm" type="button" @onclick="SaveFile">⬇<span class="lbl"> @L["ذخیره"]</span></button>
         </div>
     </div>
 }
@@ -102,6 +106,7 @@ else
     static readonly double[] Rates = { 0.5, 0.75, 1, 1.25, 1.5, 2 };
     double _rate = 1;
     bool _loop;
+    bool _moreCtl;
 
     async Task Js(string fn, params object?[] args)
     {
