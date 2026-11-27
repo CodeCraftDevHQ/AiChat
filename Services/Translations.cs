@@ -1187,5 +1187,6 @@ public static class Translations
         ["Viggle: متن ← انیمیشن سه‌بعدی (FBX / GLB)"] = "Viggle: text → 3D animation (FBX / GLB)",
         ["Viggle: عکس ← شخصیت سه‌بعدی (vsplat)"] = "Viggle: image → 3D character (vsplat)",
         ["Viggle (تصویر، ویدیو، سه‌بعدی)"] = "Viggle (image, video, 3D)",
+        ["ElevenLabs (موسیقی، صدا، گفتار)"] = "ElevenLabs (music, voice, speech)",
     };
 }

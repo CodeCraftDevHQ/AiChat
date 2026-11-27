@@ -199,4 +199,72 @@ public class ConnectorFileTests
         Assert.Equal("X-API-KEY", describe["auth"]!["name"]!.ToString());
         Assert.Contains(ConnectorSpec.Inputs(p.Json), i => i.Id == "seed");
     }
+
+    [Fact]
+    public void ElevenLabs_is_a_provider_preset_with_modes_and_models()
+    {
+        var p = ProviderDefaults.Presets.Single(x => x.Name.StartsWith("ElevenLabs"));
+        Assert.Equal(ProviderType.Custom, p.Type);
+        Assert.Equal("https://api.elevenlabs.io", p.BaseUrl);
+        Assert.Null(ConnectorSpec.Validate(p.Json));
+        var root = ConnectorSpec.TryParse(p.Json, out _)!;
+        var ids = ConnectorSpec.ModeIds(root);
+        Assert.Equal(5, ids.Count);
+
+        string Path(string mode) => ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = mode })["request"]!["path"]!.ToString();
+        Assert.Equal("/v1/music", Path("Music"));
+        Assert.Equal("/v1/sound-generation", Path("Sound effects"));
+        Assert.Equal("/v1/speech-to-text", Path("Speech to text"));
+        Assert.Equal("/v1/audio-isolation", Path(ids.Single(i => i.StartsWith("Voice isolator"))));
+        Assert.StartsWith("/v1/text-to-speech/", Path("Text to speech"));
+
+        // each mode has its own model list; speech uses the account's model list from the server
+        var tts = ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = "Text to speech" });
+        Assert.Equal("/v1/models", tts["models"]!["path"]!.ToString());
+        var music = ConnectorSpec.Resolve(root, new Dictionary<string, string> { ["mode"] = "Music" });
+        Assert.Contains("music_v2", music["models"]!["static"]!.ToJsonString());
+        Assert.Equal("xi-api-key", music["auth"]!["name"]!.ToString());
+    }
+
+    [Fact]
+    public async Task Text_results_can_use_a_template()
+    {
+        const string json = """
+        { "kind": "file", "auth": { "type": "bearer" },
+          "request": { "method": "GET", "path": "/v1/voices" },
+          "response": { "type": "json", "results": [ { "from": "$.voices[*]", "as": "text", "template": "{{item.name}} - {{item.voice_id}}" } ] } }
+        """;
+        var h = new FakeHandler(_ => FakeHandler.Json("{\"voices\":[{\"name\":\"Rachel\",\"voice_id\":\"v1\"},{\"name\":\"Adam\",\"voice_id\":\"v2\"}]}"));
+        var run = await RunAsync(h, Cfg(json), User("go"));
+        Assert.Equal(new[] { "Rachel - v1", "Adam - v2" }, run.Texts.ToArray());
+    }
+
+    [Fact]
+    public void ElevenLabs_voice_is_a_server_filled_input_and_models_have_a_fallback()
+    {
+        var json = ProviderDefaults.Presets.Single(x => x.Name.StartsWith("ElevenLabs")).Json!;
+        var tts = new Dictionary<string, string> { ["mode"] = "Text to speech" };
+        var voice = ConnectorSpec.Inputs(json, tts).Single(i => i.Id == "tts_voice");
+        Assert.True(voice.Dynamic);
+        Assert.Contains(ConnectorSpec.Inputs(json, new Dictionary<string, string> { ["mode"] = "Music" }), i => !i.Dynamic);
+        var root = ConnectorSpec.TryParse(json, out _)!;
+        Assert.NotNull(ConnectorSpec.Resolve(root, tts)["models"]!["fallback"]);
+    }
+
+    [Fact]
+    public void ChosenMode_defaults_to_the_first_and_is_null_without_modes()
+    {
+        var root = ConnectorSpec.TryParse(ProviderDefaults.Presets.Single(x => x.Name.StartsWith("ElevenLabs")).Json, out _)!;
+        Assert.Equal("Music", ConnectorSpec.ChosenMode(root, null));
+        Assert.Equal("Music", ConnectorSpec.ChosenMode(root, new Dictionary<string, string> { ["mode"] = "zzz" }));
+        Assert.Equal("Sound effects", ConnectorSpec.ChosenMode(root, new Dictionary<string, string> { ["mode"] = "Sound effects" }));
+        Assert.Null(ConnectorSpec.ChosenMode(ConnectorSpec.TryParse(Viggle, out _), null));
+    }
+
+    [Fact]
+    public void SplitOption_reads_value_and_label()
+    {
+        Assert.Equal(("v1", "Rachel"), ConnectorSpec.SplitOption("v1\tRachel"));
+        Assert.Equal(("v1", "v1"), ConnectorSpec.SplitOption("v1"));
+    }
 }

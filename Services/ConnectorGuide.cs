@@ -29,7 +29,7 @@ FORMAT (all keys optional except "request" and a way to read the result)
     "type": "binary | json",
     "mime": "optional, e.g. video/mp4",
     "text": "$.message",
-    "results": [ { "from": "$.data[*].b64_json", "as": "base64 | url | text", "mime": "image/png", "urlTemplate": "/view?file={{item.name|url}}" } ]
+    "results": [ { "from": "$.data[*].b64_json", "as": "base64 | url | text", "mime": "image/png", "urlTemplate": "/view?file={{item.name|url}}", "template": "{{item.name}} - {{item.id}} (for as=text)" } ]
   },
   "job": {                                    // only for asynchronous APIs: submit, then poll
     "id": "$.id",

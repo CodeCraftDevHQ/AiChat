@@ -1287,7 +1287,12 @@ else if (_dlg == 2)
     static string Inv(double d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     RenderFragment<ConnInput> InputField => inp => @<div>
-        @if (inp.Type == "select" && inp.Options.Count > 0)
+        @if (inp.Dynamic && _editing != null && _editing.ConnectorOptions.TryGetValue(inp.Id, out var dyn) && dyn.Count > 0)
+        {
+            <AppSelect Title="@L[inp.Label]" Value="@InputOf(inp.Id, inp.Default)" ValueChanged="v => _editing!.ConnectorInputs[inp.Id] = v"
+                       Options="@(dyn.Select(e => ConnectorSpec.SplitOption(e)).Select(e => new AppSelect.SelectOption(e.Value, e.Label)).ToList())" />
+        }
+        else if (inp.Type == "select" && inp.Options.Count > 0)
         {
             <AppSelect Title="@L[inp.Label]" Value="@InputOf(inp.Id, inp.Default)" ValueChanged="v => _editing!.ConnectorInputs[inp.Id] = v"
                        Options="@(inp.Options.Select(o => new AppSelect.SelectOption(o, o)).ToList())" />
@@ -1323,6 +1328,9 @@ else if (_dlg == 2)
             _editing.ExtraBody = "{ \"temperature\": \"{{input.temperature}}\", \"max_tokens\": \"{{input.max_tokens}}\" }";
         _advOpen = true;
     }
+
+    string? CurrentMode() =>
+        _editing == null ? null : ConnectorSpec.ChosenMode(ConnectorSpec.TryParse(_editing.ConnectorJson, out _), _editing.ConnectorInputs);
 
     string InputOf(string id, string def) => _editing != null && _editing.ConnectorInputs.TryGetValue(id, out var v) ? v : def;
 
@@ -1427,6 +1435,14 @@ else if (_dlg == 2)
             _modelsText = string.Join("\n", list);
             if (string.IsNullOrWhiteSpace(_editing.DefaultModel) && list.Count > 0)
                 _editing.DefaultModel = list[0];
+            _editing.ModelsMode = CurrentMode() ?? "";
+            // a fetched list (for example voices) replaces a stored value that is not in it
+            foreach (var inp in ConnectorSpec.Inputs(_editing.ConnectorJson, _editing.ConnectorInputs).Where(i => i.Dynamic))
+                if (_editing.ConnectorOptions.TryGetValue(inp.Id, out var opts) && opts.Count > 0)
+                {
+                    var values = opts.Select(o => ConnectorSpec.SplitOption(o).Value).ToList();
+                    if (!values.Contains(InputOf(inp.Id, inp.Default))) _editing.ConnectorInputs[inp.Id] = values[0];
+                }
             _status = L.F("{0} مدل دریافت شد. برای نگه‌داشتن، ذخیره را بزنید.", list.Count);
             return list.Count > 0;
         }
@@ -1467,10 +1483,19 @@ else if (_dlg == 2)
         // no model list yet: fetch it automatically (the manual button stays available)
         var autoFetched = false;
         string? fetchError = null;
+        // a connector with modes: a new mode has its own models, so the list is fetched again and the default model follows it
+        var mode = _editing.Type == ProviderType.Custom ? CurrentMode() : null;
+        var modeChanged = mode != null && mode != _editing.ModelsMode;
+        if (modeChanged)
+        {
+            _modelsText = "";
+            _editing.DefaultModel = "";
+        }
         if (string.IsNullOrWhiteSpace(_modelsText))
         {
             autoFetched = await TryFetch();
-            if (!autoFetched) fetchError = _status;
+            if (!autoFetched && _status.StartsWith(L["خطا: "])) fetchError = _status;
+            if (mode != null) _editing.ModelsMode = mode;
         }
 
         _editing.Models = _modelsText

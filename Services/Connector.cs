@@ -160,7 +160,7 @@ public static class Tpl
 }
 
 /// <summary>One UI field declared by a connector ("inputs").</summary>
-public record ConnInput(string Id, string Label, string Type, List<string> Options, string Default, double? Min = null, double? Max = null, double? Step = null);
+public record ConnInput(string Id, string Label, string Type, List<string> Options, string Default, double? Min = null, double? Max = null, double? Step = null, bool Dynamic = false);
 
 public static class ConnectorSpec
 {
@@ -193,6 +193,21 @@ public static class ConnectorSpec
     public static List<string> ModeIds(JsonObject? root) =>
         root?["modes"] is JsonArray a ? a.OfType<JsonObject>().Select(m => JPath.Text(m["id"])).Where(x => x.Length > 0).ToList() : new List<string>();
 
+    /// <summary>The mode the user picked (the first one when none or an unknown one is stored); null for a connector without modes.</summary>
+    public static string? ChosenMode(JsonObject? root, IReadOnlyDictionary<string, string>? values)
+    {
+        var ids = ModeIds(root);
+        if (ids.Count == 0) return null;
+        return values != null && values.TryGetValue("mode", out var v) && ids.Contains(v) ? v : ids[0];
+    }
+
+    /// <summary>Splits a stored option entry ("value" or "value\tlabel").</summary>
+    public static (string Value, string Label) SplitOption(string entry)
+    {
+        var i = entry.IndexOf('\t');
+        return i < 0 ? (entry, entry) : (entry[..i], entry[(i + 1)..].Trim() is { Length: > 0 } l ? l : entry[..i]);
+    }
+
     /// <summary>The connector as it applies to the user's chosen mode (see <see cref="Resolve"/>); null when the JSON is invalid.</summary>
     public static JsonObject? Effective(string? json, IReadOnlyDictionary<string, string>? values) =>
         TryParse(json, out _) is { } root ? Resolve(root, values) : null;
@@ -206,7 +221,7 @@ public static class ConnectorSpec
     {
         var ids = ModeIds(root);
         if (ids.Count == 0) return root;
-        var chosen = values != null && values.TryGetValue("mode", out var v) && ids.Contains(v) ? v : ids[0];
+        var chosen = ChosenMode(root, values)!;
         var result = (JsonObject)root.DeepClone();
         result.Remove("modes");
         var mode = ((JsonArray)root["modes"]!).OfType<JsonObject>().First(m => JPath.Text(m["id"]) == chosen);
@@ -248,7 +263,7 @@ public static class ConnectorSpec
             if (type.Length == 0) type = "text";
             var opts = o["options"] is JsonArray oa ? oa.Select(JPath.Text).ToList() : new List<string>();
             list.Add(new ConnInput(id, JPath.Text(o["label"]) is { Length: > 0 } l ? l : id, type, opts, JPath.Text(o["default"]),
-                Num(o["min"]), Num(o["max"]), Num(o["step"])));
+                Num(o["min"]), Num(o["max"]), Num(o["step"]), o["optionsFrom"] is JsonObject));
         }
         return list;
     }
@@ -387,12 +402,49 @@ public class ConnectorProvider : IChatProvider
         if (m["static"] is JsonArray st)
             return st.Select(JPath.Text).Where(x => x.Length > 0).ToList();
 
-        var run = new ConnectorRun(_http, cfg, "", new List<ChatMessage>(), null, null, ct);
-        var node = await run.FetchJsonAsync(m);
-        var listPath = JPath.Text(m["list"]);
-        var items = JPath.Select(node, listPath.Length > 0 ? listPath : "$[*]");
-        return items.Select(i => i is JsonObject o ? JPath.Text(o["id"] ?? o["name"]) : JPath.Text(i))
-            .Where(x => x.Length > 0).Distinct().ToList();
+        try
+        {
+            var run = new ConnectorRun(_http, cfg, "", new List<ChatMessage>(), null, null, ct);
+            var node = await run.FetchJsonAsync(m);
+            var listPath = JPath.Text(m["list"]);
+            var items = JPath.Select(node, listPath.Length > 0 ? listPath : "$[*]");
+            return items.Select(i => i is JsonObject o ? JPath.Text(o["id"] ?? o["name"]) : JPath.Text(i))
+                .Where(x => x.Length > 0).Distinct().ToList();
+        }
+        catch (Exception) when (m["fallback"] is JsonArray fb && !ct.IsCancellationRequested)
+        {
+            // the key may not be allowed to read the list (for example a restricted ElevenLabs key): use the built-in list
+            return fb.Select(JPath.Text).Where(x => x.Length > 0).ToList();
+        }
+    }
+
+    /// <summary>
+    /// Inputs with "optionsFrom": { "path": "/v1/voices", "list": "$.voices[*].voice_id", "labels": "$.voices[*].name" }
+    /// are filled from the server. Returns input id -> entries ("value" or "value\tlabel"); a failing list is skipped.
+    /// </summary>
+    public async Task<Dictionary<string, List<string>>> ListOptionListsAsync(ProviderConfig cfg, CancellationToken ct)
+    {
+        var result = new Dictionary<string, List<string>>();
+        var root = ConnectorSpec.Effective(cfg.ConnectorJson, cfg.ConnectorInputs);
+        if (root?["inputs"] is not JsonArray inputs) return result;
+        foreach (var inp in inputs.OfType<JsonObject>())
+        {
+            if (inp["optionsFrom"] is not JsonObject from || JPath.Text(inp["id"]) is not { Length: > 0 } id) continue;
+            try
+            {
+                var run = new ConnectorRun(_http, cfg, "", new List<ChatMessage>(), null, null, ct);
+                var node = await run.FetchJsonAsync(from);
+                var values = JPath.Select(node, JPath.Text(from["list"]) is { Length: > 0 } lp ? lp : "$[*]").Select(JPath.Text).ToList();
+                var labels = JPath.Text(from["labels"]) is { Length: > 0 } lb ? JPath.Select(node, lb).Select(JPath.Text).ToList() : new List<string>();
+                var entries = new List<string>();
+                for (var i = 0; i < values.Count; i++)
+                    if (values[i].Length > 0)
+                        entries.Add(i < labels.Count && labels[i].Length > 0 && labels[i] != values[i] ? values[i] + "\t" + labels[i] : values[i]);
+                result[id] = entries;
+            }
+            catch (Exception) when (!ct.IsCancellationRequested) { /* the input stays a text box */ }
+        }
+        return result;
     }
 }
 
@@ -904,7 +956,9 @@ sealed class ConnectorRun
                 switch (how)
                 {
                     case "text":
-                        Texts.Add(JPath.Text(node));
+                        _item = node;
+                        Texts.Add(JPath.Text(rule["template"]) is { Length: > 0 } tt ? ExpandText(tt) : JPath.Text(node));
+                        _item = null;
                         break;
                     case "base64":
                         await EmitBase64Async(JPath.Text(node), ruleMime);

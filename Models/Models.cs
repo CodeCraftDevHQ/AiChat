@@ -47,6 +47,10 @@ public class ProviderConfig
     public string ConnectorJson { get; set; } = "";
     /// <summary>Custom connector: values of the profile's "inputs" (id -> value).</summary>
     public Dictionary<string, string> ConnectorInputs { get; set; } = new();
+    /// <summary>Connector with modes: the mode the saved model list belongs to (a new mode refetches the list when saving).</summary>
+    public string ModelsMode { get; set; } = "";
+    /// <summary>Connector inputs filled from the server (for example voices): input id -> "value" or "value\tlabel" entries.</summary>
+    public Dictionary<string, List<string>> ConnectorOptions { get; set; } = new();
 
     [JsonIgnore]
     public bool IsChatConnector => Type == ProviderType.Custom &&
@@ -102,6 +106,8 @@ public class ProviderConfig
         Controls = Controls,
         ConnectorJson = ConnectorJson,
         ConnectorInputs = new Dictionary<string, string>(ConnectorInputs),
+        ModelsMode = ModelsMode,
+        ConnectorOptions = ConnectorOptions.ToDictionary(k => k.Key, k => new List<string>(k.Value)),
         ImageAspect = ImageAspect,
         ImagePerformance = ImagePerformance,
         ImageCount = ImageCount,
@@ -352,6 +358,7 @@ public static class ProviderDefaults
         new("LM Studio (محلی)", ProviderType.OpenAiCompatible, "http://localhost:1234/v1"),
         new("Fooocus-API (محلی)", ProviderType.Custom, "http://127.0.0.1:8888", AiChat.Services.ConnectorTemplates.FooocusJson),
         new("Viggle (تصویر، ویدیو، سه‌بعدی)", ProviderType.Custom, "https://apis.viggle.ai/v1", AiChat.Services.ConnectorTemplates.ViggleJson),
+        new("ElevenLabs (موسیقی، صدا، گفتار)", ProviderType.Custom, "https://api.elevenlabs.io", AiChat.Services.ConnectorTemplates.ElevenLabsJson),
         new("اتصال سفارشی (JSON)", ProviderType.Custom, "http://127.0.0.1:8000"),
     };
 

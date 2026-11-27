@@ -2943,7 +2943,17 @@ public partial class ChatState
     {
         try
         {
-            var list = await _factory.Create(cfg.Type).ListModelsAsync(cfg, ct);
+            var provider = _factory.Create(cfg.Type);
+            if (provider is ConnectorProvider cp)
+            {
+                try
+                {
+                    var lists = await cp.ListOptionListsAsync(cfg, ct);
+                    foreach (var (k, v) in lists) cfg.ConnectorOptions[k] = v;
+                }
+                catch (Exception ex) when (!ct.IsCancellationRequested) { _log.Error($"Fetching option lists from {cfg.Name} failed", ex); }
+            }
+            var list = await provider.ListModelsAsync(cfg, ct);
             _log.Info($"Fetched {list.Count} models from {cfg.Name}");
             return list;
         }
