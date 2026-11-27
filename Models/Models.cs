@@ -290,6 +290,9 @@ public class Conversation
     public int WindowStart { get; set; }
     /// <summary>The custom agent (profile id) used in agent mode; null = plain agent mode.</summary>
     public string? AgentId { get; set; }
+    /// <summary>Connector settings changed for this chat only (input id -> value, "mode" included); applies when <see cref="ApiOptionsFor"/> is the chat's API.</summary>
+    public Dictionary<string, string>? ApiOptions { get; set; }
+    public string? ApiOptionsFor { get; set; }
 
     /// <summary>Set when this chat is a branch: the chat it was made from, its title at that time and the number of messages that were copied.</summary>
     public string? ParentId { get; set; }

@@ -1193,5 +1193,16 @@ public static class Translations
         ["کنترل‌های بیشتر"] = "More controls",
         ["جستجو در پرامپت، نام فایل و عنوان گفتگو…"] = "Search prompts, file names and chat titles…",
         ["فایل"] = "File",
+        ["مدل و API"] = "Models & API",
+        ["حافظه و هزینه"] = "Memory & cost",
+        ["داده و امنیت"] = "Data & security",
+        ["تنظیمات این API"] = "API settings",
+        ["دریافت دوباره لیست مدل‌ها و صداها"] = "Fetch the model and voice lists again",
+        ["تغییرها فقط برای همین گفتگو هستند؛ برای همهٔ گفتگوها «ذخیره به‌عنوان پیش‌فرض» را بزنید."] = "Changes apply to this chat only; press \"Save as this API's default\" to use them in every chat.",
+        ["گزینه‌های بیشتر"] = "More options",
+        ["بازگشت به پیش‌فرض"] = "Back to default",
+        ["ذخیره به‌عنوان پیش‌فرض این API"] = "Save as this API's default",
+        ["به‌عنوان پیش‌فرض این API ذخیره شد ✓"] = "Saved as this API's default ✓",
+        ["تنظیمات این API (حالت، اندازه و...)"] = "API settings (mode, size...)",
     };
 }

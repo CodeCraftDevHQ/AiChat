@@ -300,13 +300,13 @@ public partial class ChatState
     {
         var p = CurrentProvider;
         if (p == null || a.Seed == null) return;
-        if (!ConnectorSpec.Inputs(p.ConnectorJson, p.ConnectorInputs).Any(i => i.Id == "seed"))
+        if (!ConnectorSpec.Inputs(p.ConnectorJson, ApiValues(p)).Any(i => i.Id == "seed"))
         {
             SetNotice(L["API فعلی ورودی «seed» ندارد؛ یک اتصال‌دهندهٔ تصویر (مثلاً Fooocus) انتخاب کنید."]);
             return;
         }
-        p.ConnectorInputs["seed"] = a.Seed;
-        await _storage.SaveProvidersAsync(Providers);
+        OverrideStore(p, true)["seed"] = a.Seed;
+        if (Active != null) await _storage.SaveConversationsAsync(Conversations);
         ShowToast(L.F("Seed {0} تنظیم شد ✓", a.Seed));
         Notify();
     }
@@ -1226,6 +1226,7 @@ public partial class ChatState
     /// <summary>Runs one turn: the normal answer, and (in a two-model chat) the second model's answer at the same time.</summary>
     async Task RunTurnAsync(Conversation conv, ChatMessage reply, ProviderConfig provider, string model)
     {
+        provider = Effective(provider, conv); // this chat's own connector settings (mode, size, ...)
         await RunTurnCoreAsync(conv, reply, provider, model);
         if (VoiceOpts is { Enabled: true, AutoRead: true } && ReferenceEquals(conv, Active) && conv.Messages.Contains(reply) &&
             !string.IsNullOrEmpty(reply.Content) && reply.ErrorText == null)
@@ -2973,6 +2974,7 @@ public partial class ChatState
         Active = null;
         DraftProjectId = null;
         DraftPersonaId = null;
+        _draftApi = new(); _draftApiFor = "";
         _draftTemplate = null;
         _draftAgent = false;
         _draftAgentId = null;
@@ -3175,6 +3177,7 @@ public partial class ChatState
             ApplyTemplateDraft(Active);
             Active.ArenaProviderId = _draftArenaProvider;
             Active.ArenaModel = _draftArenaModel;
+            AdoptDraftApi(Active, provider);
             _draftArenaProvider = null; _draftArenaModel = "";
             Conversations.Insert(0, Active);
         }

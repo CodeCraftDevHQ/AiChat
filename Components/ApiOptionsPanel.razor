@@ -1,0 +1,98 @@
+@inherits StateComponent
+
+@if (State.ApiPanelOpen && State.ApiPanelAvailable)
+{
+    var (quick, more) = ApiOptions.Split(State.ApiInputs());
+    <div class="modal-backdrop" @onclick="State.CloseApiPanel">
+        <div class="sheet api-panel" @onclick:stopPropagation="true">
+            <div class="sheet-head">
+                <strong>@L["تنظیمات این API"] · @State.CurrentProvider?.Name</strong>
+                <button class="icon-btn sm" title="@L["دریافت دوباره لیست مدل‌ها و صداها"]" disabled="@State.ApiBusy" @onclick="State.RefreshApiListsAsync">↻</button>
+                <button class="icon-btn sm" title="@L["بستن"]" @onclick="State.CloseApiPanel">✕</button>
+            </div>
+            <div class="api-body">
+                <p class="muted small">@L["تغییرها فقط برای همین گفتگو هستند؛ برای همهٔ گفتگوها «ذخیره به‌عنوان پیش‌فرض» را بزنید."]</p>
+                @if (State.ApiBusy)
+                {
+                    <p class="muted small">⏳ @L["در حال دریافت..."]</p>
+                }
+                @if (State.ApiError != null)
+                {
+                    <p class="error small" dir="auto">@State.ApiError</p>
+                }
+                @foreach (var inp in quick)
+                {
+                    @Field(inp)
+                }
+                @if (more.Count > 0)
+                {
+                    <button class="btn sm api-more" @onclick="() => _more = !_more">@(_more ? "▾" : "▸") @L["گزینه‌های بیشتر"] (@more.Count)</button>
+                    @if (_more)
+                    {
+                        @foreach (var grp in more.GroupBy(x => x.Group))
+                        {
+                            @if (grp.Key.Length > 0)
+                            {
+                                <div class="api-group">@L[grp.Key]</div>
+                            }
+                            @foreach (var inp in grp)
+                            {
+                                @Field(inp)
+                            }
+                        }
+                    }
+                }
+            </div>
+            <div class="api-foot">
+                <button class="btn sm" disabled="@(!State.ApiChanged)" @onclick="State.ResetApiOptionsAsync">@L["بازگشت به پیش‌فرض"]</button>
+                <span class="spacer"></span>
+                <button class="btn sm primary" disabled="@(!State.ApiChanged)" @onclick="State.SaveApiAsDefaultAsync">@L["ذخیره به‌عنوان پیش‌فرض این API"]</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    bool _more;
+
+    static string Inv(double d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    RenderFragment<ConnInput> Field => inp => @<div class="api-field">
+        @if (inp.Type != "bool")
+        {
+            <label class="lbl">@L[inp.Label]</label>
+        }
+        @if (inp.Dynamic && State.ApiOptionList(inp.Id) is { Count: > 0 } dyn)
+        {
+            <AppSelect Title="@L[inp.Label]" Value="@State.ApiValue(inp)" ValueChanged="v => State.SetApiOptionAsync(inp.Id, v)"
+                       Options="@(dyn.Select(e => ConnectorSpec.SplitOption(e)).Select(e => new AppSelect.SelectOption(e.Value, e.Label)).ToList())" />
+        }
+        else if (inp.Type == "select" && inp.Options.Count > 0)
+        {
+            <AppSelect Title="@L[inp.Label]" Value="@State.ApiValue(inp)" ValueChanged="v => State.SetApiOptionAsync(inp.Id, v)"
+                       Options="@(inp.Options.Select(o => new AppSelect.SelectOption(o, o)).ToList())" />
+        }
+        else if (inp.Type == "bool")
+        {
+            <label class="chk"><input type="checkbox" checked="@State.ApiValue(inp).Equals("true", StringComparison.OrdinalIgnoreCase)"
+                                      @onchange="e => State.SetApiOptionAsync(inp.Id, ((bool)(e.Value ?? false)).ToString().ToLowerInvariant())" /> @L[inp.Label]</label>
+        }
+        else if (inp.Type == "slider")
+        {
+            <div class="slider-row">
+                <input type="range" class="range" min="@Inv(inp.Min ?? 0)" max="@Inv(inp.Max ?? 1)" step="@Inv(inp.Step ?? 0.1)"
+                       value="@State.ApiValue(inp)" @onchange="e => State.SetApiOptionAsync(inp.Id, e.Value?.ToString() ?? string.Empty)" />
+                <span class="muted val" dir="ltr">@State.ApiValue(inp)</span>
+            </div>
+        }
+        else
+        {
+            <input class="inp" dir="auto" type="@(inp.Type == "number" ? "number" : "text")" step="any"
+                   value="@State.ApiValue(inp)" @onchange="e => State.SetApiOptionAsync(inp.Id, e.Value?.ToString() ?? string.Empty)" />
+        }
+        @if (inp.Help.Length > 0)
+        {
+            <small class="muted" dir="auto">@L[inp.Help]</small>
+        }
+    </div>;
+}

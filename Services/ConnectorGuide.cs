@@ -62,6 +62,7 @@ RULES
 - "response.type": "binary" saves the raw response body (image / video / audio / model file); the content type decides the file type.
 - "as": "url" downloads the URL (relative URLs use the Base URL; the key is only sent to the API's own host); "base64" accepts raw base64 or a data: URI.
 - Without "statusPath", polling ends when the "results" paths first match.
+- Inputs can also have "quick": true (shown first in the chat's API settings panel), "hidden": true (only in the API settings), "help": "short hint" and "group": "Heading". An input with "optionsFrom": { "path": "/v1/voices", "list": "$.voices[*].voice_id", "labels": "$.voices[*].name" } becomes a menu filled from the server. A connector can have "modes": [ { "id": "Image", "inputs": [...], "request": {...}, ... } ] - the user picks the mode in a menu.
 - Use the user's real values from the documentation (paths, header names, field names). Put every setting the user may want to change into "inputs".
 - Put the API's base address in the answer notes (the app has a separate Base URL field); request paths are relative to it.
 

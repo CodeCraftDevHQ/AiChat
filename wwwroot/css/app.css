@@ -1021,3 +1021,17 @@ details.toolbox > .toollist { display: flex; flex-direction: column; gap: 4px; }
 .gal-item .att-media-bar .lbl { display: none; }
 .gal-item .att-media-bar .att-name { flex-basis: 100%; }
 .gal-item .att-vctl .btn, .gal-item .att-media-bar .btn { padding: 4px 8px; min-width: 0; }
+.s-group { display: flex; align-items: center; gap: 6px; width: 100%; padding: 10px 10px 4px; margin-top: 6px; background: none; border: 0; color: var(--muted, inherit); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; text-align: start; }
+.s-group:hover { color: inherit; }
+.s-group .s-caret { transition: transform .15s; flex: none; }
+.s-group.open .s-caret { transform: rotate(90deg); }
+.s-nav-item.grouped { padding-inline-start: 22px; }
+@media (max-width: 720px) { .s-group { padding: 14px 12px 6px; font-size: 12.5px; } .s-nav-item.grouped { padding-inline-start: 12px; } }
+.api-panel { max-height: 86vh; display: flex; flex-direction: column; }
+.api-panel .api-body { padding: 4px 14px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.api-field { display: flex; flex-direction: column; gap: 4px; }
+.api-field .lbl { margin: 0; font-size: 12.5px; }
+.api-more { align-self: flex-start; }
+.api-group { font-size: 11.5px; font-weight: 700; opacity: .65; margin-top: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.api-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--border, rgba(128,128,128,.25)); }
+.api-btn.on { color: var(--accent); }

@@ -160,7 +160,8 @@ public static class Tpl
 }
 
 /// <summary>One UI field declared by a connector ("inputs").</summary>
-public record ConnInput(string Id, string Label, string Type, List<string> Options, string Default, double? Min = null, double? Max = null, double? Step = null, bool Dynamic = false);
+public record ConnInput(string Id, string Label, string Type, List<string> Options, string Default, double? Min = null, double? Max = null, double? Step = null, bool Dynamic = false,
+    bool? Quick = null, bool Hidden = false, string Help = "", string Group = "");
 
 public static class ConnectorSpec
 {
@@ -263,7 +264,10 @@ public static class ConnectorSpec
             if (type.Length == 0) type = "text";
             var opts = o["options"] is JsonArray oa ? oa.Select(JPath.Text).ToList() : new List<string>();
             list.Add(new ConnInput(id, JPath.Text(o["label"]) is { Length: > 0 } l ? l : id, type, opts, JPath.Text(o["default"]),
-                Num(o["min"]), Num(o["max"]), Num(o["step"]), o["optionsFrom"] is JsonObject));
+                Num(o["min"]), Num(o["max"]), Num(o["step"]), o["optionsFrom"] is JsonObject,
+                o["quick"] is JsonValue qv && qv.TryGetValue<bool>(out var qb) ? qb : null,
+                o["hidden"] is JsonValue hv && hv.TryGetValue<bool>(out var hb) && hb,
+                JPath.Text(o["help"]), JPath.Text(o["group"])));
         }
         return list;
     }

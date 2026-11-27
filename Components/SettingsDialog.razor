@@ -49,16 +49,28 @@
                     }
                     else
                     {
-                    @foreach (var item in Sections)
+                    @foreach (var grp in Sections.GroupBy(x => x.Group))
                     {
-                        var key = item.Key;
-                        <button class="s-nav-item @(Section == key ? "active" : "")" @onclick="() => State.SetSettingsSection(key)">
-                            <span>@item.Title</span>
-                            @if (State.IsNarrow)
-                            {
-                                <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
-                            }
+                        var g = grp.Key;
+                        var open = GroupOpen(g);
+                        <button class="s-group @(open ? "open" : "")" @onclick="() => ToggleGroup(g)">
+                            <svg class="s-caret flip-rtl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+                            <span>@GroupTitle(g)</span>
                         </button>
+                        @if (open)
+                        {
+                            @foreach (var item in grp)
+                            {
+                                var key = item.Key;
+                                <button class="s-nav-item grouped @(Section == key ? "active" : "")" @onclick="() => State.SetSettingsSection(key)">
+                                    <span>@item.Title</span>
+                                    @if (State.IsNarrow)
+                                    {
+                                        <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+                                    }
+                                </button>
+                            }
+                        }
                     }
                     }
                 </nav>
@@ -961,40 +973,63 @@ else if (_dlg == 2)
     string ConnectorHelp() =>
         _editing != null && ConnectorSpec.Effective(_editing.ConnectorJson, _editing.ConnectorInputs) is { } o ? JPath.Text(o["_help"]) : "";
 
-    record SectionItem(string Key, string Title);
+    record SectionItem(string Key, string Title, string Group = "");
 
     /// <summary>Sections that only make sense on a computer (keyboard shortcuts, a local server).</summary>
     static bool SectionVisible(string key) => OperatingSystem.IsWindows() || key is not ("keys" or "localserver");
 
     SectionItem[] Sections => AllSections.Where(x => SectionVisible(x.Key)).ToArray();
 
+    static readonly string[] GroupIds = { "g-general", "g-models", "g-chat", "g-tools", "g-cost", "g-data" };
+
+    string GroupTitle(string g) => g switch
+    {
+        "g-general" => L["عمومی"],
+        "g-models" => L["مدل و API"],
+        "g-chat" => L["گفتگو"],
+        "g-tools" => L["ابزارها"],
+        "g-cost" => L["حافظه و هزینه"],
+        _ => L["داده و امنیت"],
+    };
+
+    // open groups: on a wide window all are open at first, on a phone only the first one
+    HashSet<string>? _openGroups;
+    HashSet<string> OpenGroups => _openGroups ??= State.IsNarrow ? new HashSet<string> { GroupIds[0] } : new HashSet<string>(GroupIds);
+    bool GroupOpen(string g) => OpenGroups.Contains(g) || (Section != null && !State.IsNarrow && Sections.Any(x => x.Key == Section && x.Group == g) && OpenGroups.Add(g));
+    void ToggleGroup(string g) { if (!OpenGroups.Remove(g)) OpenGroups.Add(g); }
+
     SectionItem[] AllSections => new[]
     {
-        new SectionItem("general", L["عمومی"]),
-        new SectionItem("appearance", L["ظاهر"]),
-        new SectionItem("favmodels", L["مدل‌های محبوب و پرامپت مدل‌ها"]),
-        new SectionItem("sync", L["همگام‌سازی دستگاه‌ها"]),
-        new SectionItem("agents", L["عامل‌های من"]),
-        new SectionItem("templates", L["قالب‌ها و برچسب‌های گفتگو"]),
-        new SectionItem("keys", L["میانبرهای صفحه‌کلید"]),
-        new SectionItem("api", L["API ها"]),
-        new SectionItem("chat", L["گفتگو"]),
-        new SectionItem("answer", L["پاسخ مدل"]),
-        new SectionItem("search", L["جستجو در وب"]),
-        new SectionItem("memory", L["حافظه"]),
-        new SectionItem("economy", L["صرفه‌جویی در توکن"]),
-        new SectionItem("summary", L["خلاصه‌سازی گفتگو"]),
-        new SectionItem("personas", L["شخصیت‌ها"]),
-        new SectionItem("prompts", L["کتابخانه‌ی پرامپت"]),
-        new SectionItem("tools", L["ابزارها"]),
-        new SectionItem("mcp", L["سرورهای MCP"]),
-        new SectionItem("customtools", L["ابزارهای من"]),
-        new SectionItem("voice", L["صدا"]),
-        new SectionItem("localserver", L["سرور محلی (API و MCP)"]),
-        new SectionItem("cost", L["توکن و هزینه"]),
-        new SectionItem("security", L["امنیت و حریم خصوصی"]),
-        new SectionItem("data", L["داده‌ها و لاگ"]),
-        new SectionItem("about", L["درباره"])
+        new SectionItem("general", L["عمومی"], "g-general"),
+        new SectionItem("appearance", L["ظاهر"], "g-general"),
+        new SectionItem("keys", L["میانبرهای صفحه‌کلید"], "g-general"),
+        new SectionItem("voice", L["صدا"], "g-general"),
+
+        new SectionItem("api", L["API ها"], "g-models"),
+        new SectionItem("favmodels", L["مدل‌های محبوب و پرامپت مدل‌ها"], "g-models"),
+        new SectionItem("answer", L["پاسخ مدل"], "g-models"),
+        new SectionItem("localserver", L["سرور محلی (API و MCP)"], "g-models"),
+
+        new SectionItem("chat", L["گفتگو"], "g-chat"),
+        new SectionItem("templates", L["قالب‌ها و برچسب‌های گفتگو"], "g-chat"),
+        new SectionItem("personas", L["شخصیت‌ها"], "g-chat"),
+        new SectionItem("prompts", L["کتابخانه‌ی پرامپت"], "g-chat"),
+        new SectionItem("agents", L["عامل‌های من"], "g-chat"),
+
+        new SectionItem("tools", L["ابزارها"], "g-tools"),
+        new SectionItem("search", L["جستجو در وب"], "g-tools"),
+        new SectionItem("mcp", L["سرورهای MCP"], "g-tools"),
+        new SectionItem("customtools", L["ابزارهای من"], "g-tools"),
+
+        new SectionItem("memory", L["حافظه"], "g-cost"),
+        new SectionItem("summary", L["خلاصه‌سازی گفتگو"], "g-cost"),
+        new SectionItem("economy", L["صرفه‌جویی در توکن"], "g-cost"),
+        new SectionItem("cost", L["توکن و هزینه"], "g-cost"),
+
+        new SectionItem("security", L["امنیت و حریم خصوصی"], "g-data"),
+        new SectionItem("data", L["داده‌ها و لاگ"], "g-data"),
+        new SectionItem("sync", L["همگام‌سازی دستگاه‌ها"], "g-data"),
+        new SectionItem("about", L["درباره"], "g-data")
     };
 
     // on a wide window a section is always selected; on a phone null = the list of sections
