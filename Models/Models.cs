@@ -51,6 +51,8 @@ public class ProviderConfig
     public string ModelsMode { get; set; } = "";
     /// <summary>Connector inputs filled from the server (for example voices): input id -> "value" or "value\tlabel" entries.</summary>
     public Dictionary<string, List<string>> ConnectorOptions { get; set; } = new();
+    /// <summary>Named combinations of the connector's values (mode, size ...) saved from the chat's API panel.</summary>
+    public List<ApiPreset> ApiPresets { get; set; } = new();
 
     [JsonIgnore]
     public bool IsChatConnector => Type == ProviderType.Custom &&
@@ -108,6 +110,7 @@ public class ProviderConfig
         ConnectorInputs = new Dictionary<string, string>(ConnectorInputs),
         ModelsMode = ModelsMode,
         ConnectorOptions = ConnectorOptions.ToDictionary(k => k.Key, k => new List<string>(k.Value)),
+        ApiPresets = ApiPresets.Select(x => new ApiPreset { Name = x.Name, Values = new Dictionary<string, string>(x.Values) }).ToList(),
         ImageAspect = ImageAspect,
         ImagePerformance = ImagePerformance,
         ImageCount = ImageCount,
@@ -156,8 +159,17 @@ public class MessageVersion
     public List<ChatMessage> Tail { get; set; } = new();
 }
 
+public class ApiPreset
+{
+    public string Name { get; set; } = "";
+    public Dictionary<string, string> Values { get; set; } = new();
+}
+
 public class ChatMessage
 {
+    /// <summary>The connector values (mode, size, seed ...) this answer was made with; the chip under the answer can apply them again.</summary>
+    public Dictionary<string, string>? ApiSnapshot { get; set; }
+
     /// <summary>
     /// Set when a user message has been edited. The slot of the active version is kept empty
     /// (its data lives in the message and in Conversation.Messages); the other slots hold their snapshots.

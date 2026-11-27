@@ -1204,5 +1204,16 @@ public static class Translations
         ["ذخیره به‌عنوان پیش‌فرض این API"] = "Save as this API's default",
         ["به‌عنوان پیش‌فرض این API ذخیره شد ✓"] = "Saved as this API's default ✓",
         ["تنظیمات این API (حالت، اندازه و...)"] = "API settings (mode, size...)",
+        ["ترکیب ذخیره شد ✓"] = "Combination saved ✓",
+        ["اعمال این ترکیب"] = "Apply this combination",
+        ["نام ترکیب (مثلاً Image 16:9)"] = "Combination name (e.g. Image 16:9)",
+        ["ذخیره این ترکیب"] = "Save this combination",
+        ["استفاده از همین تنظیمات برای پیام بعدی"] = "Use these settings for the next message",
+        ["تنظیمات این پاسخ اعمال شد ✓"] = "Settings of this answer applied ✓",
+        ["API فعلی یک اتصال‌دهندهٔ سفارشی نیست."] = "The current API is not a custom connector.",
+        ["ترکیب"] = "Preset",
+        ["ذخیره و مدیریت ترکیب‌ها"] = "Save and manage combinations",
+        ["ذخیره ترکیب فعلی"] = "Save the current combination",
+        ["جایگزین کردن این ترکیب"] = "Replace this combination",
     };
 }

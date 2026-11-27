@@ -1227,6 +1227,7 @@ public partial class ChatState
     async Task RunTurnAsync(Conversation conv, ChatMessage reply, ProviderConfig provider, string model)
     {
         provider = Effective(provider, conv); // this chat's own connector settings (mode, size, ...)
+        StampApiSnapshot(reply, provider);
         await RunTurnCoreAsync(conv, reply, provider, model);
         if (VoiceOpts is { Enabled: true, AutoRead: true } && ReferenceEquals(conv, Active) && conv.Messages.Contains(reply) &&
             !string.IsNullOrEmpty(reply.Content) && reply.ErrorText == null)

@@ -59,4 +59,34 @@ public class ApiOptionsTests
         Assert.Null(l[2].Quick);
         Assert.False(l[2].Hidden);
     }
+
+    static ConnInput Typed(string id, string type, string def = "", string label = "") =>
+        new(id, label.Length > 0 ? label : id, type, new List<string>(), def);
+
+    [Fact]
+    public void Snapshot_has_a_value_for_every_input_and_can_skip_the_seed()
+    {
+        var inputs = new[] { Typed("mode", "select", "Image"), Typed("size", "select", "1:1"), Typed("seed", "number", "-1") };
+        var s = ApiOptions.Snapshot(inputs, new Dictionary<string, string> { ["size"] = "16:9" });
+        Assert.Equal("Image", s["mode"]);
+        Assert.Equal("16:9", s["size"]);
+        Assert.Equal("-1", s["seed"]);
+        Assert.False(ApiOptions.Snapshot(inputs, new Dictionary<string, string>(), includeSeed: false).ContainsKey("seed"));
+    }
+
+    [Fact]
+    public void Summary_lists_the_mode_and_short_values_only()
+    {
+        var inputs = new[]
+        {
+            Typed("mode", "select", "Image"), Typed("ratio", "select", "16:9"), Typed("res", "select", "2K"),
+            Typed("seed", "number", "123"), Typed("note", "text", "a long note that should not be shown"),
+            Typed("hd", "bool", "true", "HD"), Typed("wm", "bool", "false", "Watermark"), Typed("extra", "select", "x"),
+        };
+        var text = ApiOptions.Summary(inputs, new Dictionary<string, string>());
+        Assert.Equal("Image · 16:9 · 2K · HD", text);
+        Assert.DoesNotContain("123", text);
+        Assert.DoesNotContain("Watermark", text);
+        Assert.Equal("Image", ApiOptions.Summary(inputs, new Dictionary<string, string>(), maxParts: 1));
+    }
 }

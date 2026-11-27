@@ -10,6 +10,14 @@
                 <button class="icon-btn sm" title="@L["دریافت دوباره لیست مدل‌ها و صداها"]" disabled="@State.ApiBusy" @onclick="State.RefreshApiListsAsync">↻</button>
                 <button class="icon-btn sm" title="@L["بستن"]" @onclick="State.CloseApiPanel">✕</button>
             </div>
+            <div class="api-chips">
+                <button class="chip add" title="@L["ذخیره و مدیریت ترکیب‌ها"]" @onclick="OpenCombo">＋ @L["ترکیب"]</button>
+                @foreach (var pr in State.ApiPresetList)
+                {
+                    var name = pr.Name;
+                    <button class="chip" title="@L["اعمال این ترکیب"]" @onclick="() => State.ApplyApiPresetAsync(name)">@name</button>
+                }
+            </div>
             <div class="api-body">
                 <p class="muted small">@L["تغییرها فقط برای همین گفتگو هستند؛ برای همهٔ گفتگوها «ذخیره به‌عنوان پیش‌فرض» را بزنید."]</p>
                 @if (State.ApiBusy)
@@ -48,12 +56,51 @@
                 <span class="spacer"></span>
                 <button class="btn sm primary" disabled="@(!State.ApiChanged)" @onclick="State.SaveApiAsDefaultAsync">@L["ذخیره به‌عنوان پیش‌فرض این API"]</button>
             </div>
+            @if (_combo)
+            {
+                <div class="api-dialog-back" @onclick="() => _combo = false">
+                    <div class="api-dialog" @onclick:stopPropagation="true">
+                        <strong>@L["ذخیره ترکیب فعلی"]</strong>
+                        <small class="muted" dir="auto">@State.ApiSummaryNow()</small>
+                        <input class="inp" dir="auto" placeholder="@L["نام ترکیب (مثلاً Image 16:9)"]" @bind="_presetName" @bind:event="oninput" />
+                        <div class="api-dialog-row">
+                            <span class="spacer"></span>
+                            <button class="btn sm" @onclick="() => _combo = false">@L["بستن"]</button>
+                            <button class="btn sm primary" disabled="@(_presetName.Trim().Length == 0)" @onclick="SavePreset">@L["ذخیره"]</button>
+                        </div>
+                        @if (State.ApiPresetList.Count > 0)
+                        {
+                            <div class="api-dialog-list">
+                                @foreach (var pr in State.ApiPresetList)
+                                {
+                                    var name = pr.Name;
+                                    <div class="api-dialog-item">
+                                        <button class="btn sm" @onclick="() => _presetName = name" title="@L["جایگزین کردن این ترکیب"]">@name</button>
+                                        <button class="icon-btn sm" title="@L["حذف"]" @onclick="() => State.DeleteApiPresetAsync(name)">🗑</button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
         </div>
     </div>
 }
 
 @code {
     bool _more;
+    string _presetName = "";
+    bool _combo;
+
+    void OpenCombo() { _presetName = ""; _combo = true; }
+
+    async Task SavePreset()
+    {
+        await State.SaveApiPresetAsync(_presetName);
+        _presetName = "";
+        _combo = false;
+    }
 
     static string Inv(double d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
 

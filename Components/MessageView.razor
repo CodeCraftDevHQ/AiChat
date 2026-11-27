@@ -153,6 +153,10 @@
                         {
                             <span class="model-tag" dir="ltr">@Message.Model</span>
                         }
+                        @if (State.ApiSnapshotLabel(Message) is { Length: > 0 } apiLabel)
+                        {
+                            <button class="model-tag api-chip" dir="ltr" title="@L["استفاده از همین تنظیمات برای پیام بعدی"]" @onclick="() => State.UseApiSnapshotAsync(Message)">↺ @apiLabel</button>
+                        }
                         @if (State.CostOpts.Mode is "message" or "both" && State.StatsFor(State.Active) is { } cs && cs.PerMessage.TryGetValue(Message, out var ms) && ms.InputTokens > 0)
                         {
                             <span class="model-tag" dir="ltr" title="@L["تخمینی: ورودی"] @TokenCost.FormatTokens(ms.InputTokens) / @L["خروجی"] @TokenCost.FormatTokens(ms.Tokens)">
