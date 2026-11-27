@@ -1052,3 +1052,11 @@ details.toolbox > .toollist { display: flex; flex-direction: column; gap: 4px; }
 .api-dialog-list { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border, rgba(128,128,128,.25)); padding-top: 8px; }
 .api-dialog-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .api-chips { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 92px; white-space: normal; scrollbar-width: thin; }
+
+/* buttons below the message bar */
+.composer .tools-row { display: flex; align-items: center; gap: 2px; padding: 4px 6px 0; flex-wrap: wrap; }
+.composer .tools-row .attach { margin-inline-start: 0; color: var(--muted); width: 36px; height: 36px; align-self: center; }
+.composer .tools-row .attach:hover { color: var(--text); }
+.composer .tools-row .attach.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.composer .tools-row .menu-anchor { align-self: center; margin-inline-start: 0; }
+.composer .box { padding-inline-start: 18px; }
