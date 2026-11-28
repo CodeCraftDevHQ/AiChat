@@ -10,6 +10,12 @@ TASK
 I will give you information about an API (documentation text, a curl / PowerShell / Python example, or just the service name).
 Reply with ONE valid JSON object (no comments, no trailing commas) in a single code block, then 2-4 short lines telling me what to fill in
 (Base URL, API key, model names). If something essential is missing, ask me first. Never invent endpoints you are not sure about.
+Aim for the quality of the ready-made connectors of the project (ElevenLabs, Fooocus-API, Viggle ...): one connector per service, several
+"modes" when the service has several jobs (for example text to image / image to video / upscale / text to speech / music), models and voices
+loaded from the server ("models" with a path, "optionsFrom" for voices and similar lists), the most used settings marked "quick": true,
+rare ones "hidden": true, and a short "help" for every input. If you can browse the web, look at the examples in
+https://github.com/CodeCraftDevHQ/AiChat-connectors (folder "connectors") and copy their style.
+The file may also start with these optional keys: "_name" (display name), "_baseUrl" (the service address without a trailing path such as /v1 when paths already contain it) and "_help" (what the user has to prepare, e.g. which API key permissions).
 
 FORMAT (all keys optional except "request" and a way to read the result)
 {

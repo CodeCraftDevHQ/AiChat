@@ -1215,5 +1215,9 @@ public static class Translations
         ["ذخیره و مدیریت ترکیب‌ها"] = "Save and manage combinations",
         ["ذخیره ترکیب فعلی"] = "Save the current combination",
         ["جایگزین کردن این ترکیب"] = "Replace this combination",
+        ["چهار راه برای ساخت اتصال"] = "Four ways to create a connector",
+        ["اتصال آماده بردارید: از «افزودن از آدرس / کاتالوگ» یکی از اتصال‌های مخزن زیر (مثل ElevenLabs، Fooocus-API، Viggle و...) را اضافه کنید."] = "Take a ready-made connector: use \"Add from URL / catalog\" to add one from the repository below (ElevenLabs, Fooocus-API, Viggle and more).",
+        ["مخزن اتصال‌های آماده"] = "Ready-made connector repository",
+        ["هر اتصال یک فایل JSON است که حالت‌ها، مدل‌ها و صداها را خودش می‌سازد. می‌توانید آن‌ها را مثال بگیرید یا اتصال خودتان را به مخزن اضافه کنید."] = "Each connector is one JSON file that builds its own modes, models and voices. Use them as examples or add your own connector to the repository.",
     };
 }

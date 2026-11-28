@@ -792,12 +792,19 @@ else if (_dlg == 1)
             <div class="help-body">
                 <p><b>@L["کاربرد"]</b><br />@L["با اتصال سفارشی می‌توانید هر API را به برنامه وصل کنید: چت، تصویر، ویدیو، صوت، سه‌بعدی و غیره. رفتار API در یک فایل JSON توصیف می‌شود، پس برای سرویس تازه نیازی به به‌روزرسانی برنامه نیست."]</p>
                 <p><b>@L["چطور کار می‌کند"]</b><br />@L["پیامی که می‌نویسید به‌جای {{prompt}} در درخواست قرار می‌گیرد، درخواست به آدرس API فرستاده می‌شود و JSON می‌گوید نتیجه (متن، تصویر، ویدیو...) کجای پاسخ است. نتیجه داخل چت نمایش داده یا پخش می‌شود."]</p>
-                <p><b>@L["سه راه برای ساخت اتصال"]</b></p>
+                <p><b>@L["چهار راه برای ساخت اتصال"]</b></p>
                 <ol>
+                    <li>@L["اتصال آماده بردارید: از «افزودن از آدرس / کاتالوگ» یکی از اتصال‌های مخزن زیر (مثل ElevenLabs، Fooocus-API، Viggle و...) را اضافه کنید."]</li>
                     <li>@L["از «الگوی اتصال» یکی از الگوهای آماده را بردارید و ویرایش کنید."]</li>
                     <li>@L["یک فایل JSON آماده را با «وارد کردن فایل JSON» اضافه کنید."]</li>
                     <li>@L["پرامپت زیر را همراه مستندات یا مثال درخواست API خود برای یک هوش مصنوعی (ChatGPT، Claude، Gemini...) بفرستید و JSON تحویلی را در ویرایشگر بچسبانید."]</li>
                 </ol>
+                <p><b>@L["مخزن اتصال‌های آماده"]</b><br />
+                    <span class="muted small">@L["هر اتصال یک فایل JSON است که حالت‌ها، مدل‌ها و صداها را خودش می‌سازد. می‌توانید آن‌ها را مثال بگیرید یا اتصال خودتان را به مخزن اضافه کنید."]</span></p>
+                <div class="row">
+                    <button class="btn" type="button" @onclick="OpenConnectorRepo">🔗 AiChat-connectors</button>
+                    <button class="btn" type="button" @onclick="() => OpenDlg(2)">🌐 @L["افزودن از آدرس / کاتالوگ"]</button>
+                </div>
                 <p class="muted small">@L["بعد از ساخت، با «ذخیره به‌عنوان الگو» آن را نگه دارید تا دفعه‌ی بعد در لیست باشد. راهنمای کامل قالب در فایل docs/CONNECTORS.md پروژه است."]</p>
 
                 <label id="set98" class="lbl">@L["پرامپت برای هوش مصنوعی"]</label>
@@ -961,6 +968,11 @@ else if (_dlg == 2)
     {
         OnPresetChosen("user:" + name);
         CloseDlg();
+    }
+
+    async Task OpenConnectorRepo()
+    {
+        try { await Launcher.Default.OpenAsync("https://github.com/CodeCraftDevHQ/AiChat-connectors"); } catch { }
     }
 
     async Task CopyPrompt()
