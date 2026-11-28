@@ -318,9 +318,16 @@ window.chat = {
             el.__stick = true;
             el.addEventListener('scroll', () => {
                 el.__stick = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                if (el.__stick) window.chat.__thinkPin = null;   // the user came back to the bottom: follow again
             }, { passive: true });
         }
+        // a forced scroll also happens when a tool round adds a message: only a new question of the user releases the pin
+        const pin = window.chat.__thinkPin;
+        if (force && pin && (pin.users !== el.querySelectorAll('.msg.user').length ||
+            pin.idx >= el.querySelectorAll('.think-body').length)) window.chat.__thinkPin = null;
         if (window.chat.restoreThink) window.chat.restoreThink();
+        // the user is reading further up inside a thinking box: neither the page nor the box may be pulled down
+        if (window.chat.__thinkPin) { if (el.__check) el.__check(); return; }
         if (force || el.__stick !== false) {
             el.scrollTop = el.scrollHeight;
             el.__stick = true;
@@ -861,12 +868,41 @@ window.chat.appendValue = function (el, text) {
         const b = boxOf(e.target);
         if (b) last = { idx: idxOf(b), top: b.scrollTop };
         clearTimeout(timer);
+        if (last) {
+            const bx = document.querySelectorAll('#messages .think-body')[last.idx];
+            const away = bx && (bx.scrollHeight - bx.scrollTop - bx.clientHeight > 30);
+            window.chat.__thinkPin = away ? Object.assign(last, { users: document.querySelectorAll('#messages .msg.user').length }) : null;   // stays until the user scrolls back to the bottom
+        }
         timer = setTimeout(() => { window.chat.__thinkRestore = last; hold(false); }, 1200);
     }
     window.chat.initThinkHold = function (ref) {
         dn = ref;
         if (window.__thinkHoldInit) return;
         window.__thinkHoldInit = true;
+        // Keep the reading position of a thinking box across re-creations of its markup: the box is put back
+        // synchronously (before the next paint) every time the stream replaces it, so nothing visibly jumps.
+        let progAt = 0;
+        const all = () => document.querySelectorAll('#messages .think-body');
+        document.addEventListener('scroll', e => {
+            const b = boxOf(e.target);
+            if (!b || performance.now() - progAt < 80) return;
+            const idx = idxOf(b);
+            if (idx < 0) return;
+            window.chat.__thinkPos = {
+                idx, top: b.scrollTop,
+                bottom: b.scrollHeight - b.scrollTop - b.clientHeight < 30,
+                users: document.querySelectorAll('#messages .msg.user').length
+            };
+        }, { capture: true, passive: true });
+        new MutationObserver(() => {
+            const r = window.chat.__thinkPos;
+            if (!r) return;
+            if (r.users !== document.querySelectorAll('#messages .msg.user').length) { window.chat.__thinkPos = null; return; }
+            const b = all()[r.idx];
+            if (!b || b.clientHeight === 0) return;
+            const want = r.bottom ? b.scrollHeight : r.top;
+            if (Math.abs(b.scrollTop - want) > 1) { progAt = performance.now(); b.scrollTop = want; }
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
         document.addEventListener('touchstart', begin, { capture: true, passive: true });
         document.addEventListener('pointerdown', begin, { capture: true, passive: true });
         document.addEventListener('wheel', e => { begin(e); later(e); }, { capture: true, passive: true });
@@ -876,7 +912,7 @@ window.chat.appendValue = function (el, text) {
         document.addEventListener('pointerup', later, { capture: true, passive: true });
     };
     window.chat.restoreThink = function () {
-        const r = window.chat.__thinkRestore;
+        const r = window.chat.__thinkRestore || window.chat.__thinkPin;
         if (!r) return;
         window.chat.__thinkRestore = null;
         const b = document.querySelectorAll('#messages .think-body')[r.idx];
