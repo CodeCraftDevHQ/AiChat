@@ -28,7 +28,9 @@ A modern, cross-platform ChatGPT-style application built for **Windows** and **A
 
 * Long jobs with progress, percentage and a working **Stop** button; results as base64, URL or binary; the seed of every image is read back.
 
-* 14 built-in templates, plus **Add from URL / catalog** with a preview of what a connector will do before you trust it. See [docs/CONNECTORS.md](docs/CONNECTORS.md) and the [connector catalog](https://github.com/CodeCraftDevHQ/AiChat-connectors).
+* **One API, several modes:** ready presets for Fooocus-API, ElevenLabs and Viggle; models, voices and modes come from the server. A settings panel in the composer changes mode, size, voice... per chat, with saved combinations.
+
+* Built-in templates, plus **Add from URL / catalog** with a preview of what a connector will do before you trust it. See [docs/CONNECTORS.md](docs/CONNECTORS.md) and the [connector catalog](https://github.com/CodeCraftDevHQ/AiChat-connectors).
 
 ### 💬 Chat Experience
 
@@ -50,7 +52,7 @@ A modern, cross-platform ChatGPT-style application built for **Windows** and **A
 
 * **Generation settings** (temperature, top-p, max tokens, system prompt) on three levels: global, per API, per chat.
 
-* **Gallery** of everything the models generated, with filters, search and seed re-use.
+* **Gallery** of everything the models generated and attached (images, video, voice, files), with filters, search and seed re-use.
 
 * **Tools (function calling):** the model can get the date, calculate, search the web and read pages (OpenAI-compatible, Claude, Gemini). All calls of an answer are grouped in one collapsible box, with limits per answer and optional "ask before running". Tools are on by default.
 
@@ -79,6 +81,16 @@ A modern, cross-platform ChatGPT-style application built for **Windows** and **A
 * **Tags & templates:** label chats and filter the chat list by tags; start a chat from a template (persona, API + model, tools, memory, project, extra prompt, tags).
 
 * **Two-model chat and compare:** send a message to two models at once (both can use tools) or compare two models on one question.
+
+* **Agent mode & profiles:** a per-chat agent with a live plan checklist and approval, plus custom agent profiles with presets.
+
+* **Canvas:** edit and live-preview code blocks next to the chat.
+
+* **Device sync:** encrypted sync of your chats and settings between devices through WebDAV or manual sync files.
+
+* **Token saving:** saving mode, sliding history window, trimming of old attachments, Claude prompt caching, on-demand tool loading and a context inspector.
+
+* **Import:** bring your chats from ChatGPT and Claude data exports.
 
 * **Appearance & shortcuts:** accent / bubble colours, bubble shape, spacing, extra themes, and configurable keyboard shortcuts on the computer.
 

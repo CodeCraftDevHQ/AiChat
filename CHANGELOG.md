@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.0
+- Connectors: one multi-mode API per service. Built-in presets for **Fooocus-API** (text to image, upscale / vary, image prompt / face swap, inpaint, outpaint, describe), **ElevenLabs** (speech, sound effects, music; models and voices fetched from your account) and **Viggle** (image, video, 3D). Pick the mode in the API settings; models are re-fetched when the mode changes
+- Connector JSON: `modes`, `optionsFrom` (menus filled from the server), `quick` / `hidden` / `help` / `group` on inputs, text result templates, `models.fallback`; models-less generator APIs can send without choosing a model
+- Per-chat API settings: a panel in the composer (mode, size, voice ...), saved setting combinations, "save as default", and "same settings again" chips under answers
+- Catalog: `AiChat-connectors` repository (ElevenLabs, Fooocus-API, Viggle, Ollama, OpenAI, ComfyUI, ...) with an open button and an improved AI prompt in the connector help
+- Gallery: new Files tab; media actions as small icon buttons (use in next message, save, capture frame); "use in next message" for every attachment type; fixed audio player layout
+- Composer: action buttons in a row below the message bar
+- Settings: grouped, collapsible menu; API picker with delete buttons
+- Agent mode per chat with a live plan checklist, plan approval and step continuation; custom agent profiles with built-in presets and a composer picker
+- Canvas panel to edit and live-preview code blocks
+- Device sync: encrypted sync through WebDAV or manual sync files
+- Tokens: token saving mode, stable sliding history window, attachment / message trimming, Claude prompt caching; tool results kept in the history, model-switch note, context inspector
+- Smart on-demand tool loading (tool search) to cut tool-definition tokens; MCP resources and server prompts in the Prompt library; opt-in cross-chat search / read tools
+- Import chats from ChatGPT and Claude data exports (zip or `conversations.json`)
+- Performance: long chats render only the newest messages; history is not redrawn while streaming
+- Fixes: the thinking / tools box keeps its scroll position while the model is still streaming (Windows and Android)
+
 ## 1.3.0
 - Project knowledge base: add documents (txt, md, csv, json, html, docx, pptx, xlsx, pdf, UTF-16 / Windows-1256 text) to a project; Persian-aware BM25 search with optional embeddings, automatic context, a search tool for the model, sources under the answer, incremental sync of a folder on the computer
 - Chats of one project can be searched and read by the model; read-only, jailed folder tools (list / read files of the project folder)
