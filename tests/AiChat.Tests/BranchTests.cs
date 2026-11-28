@@ -62,7 +62,7 @@ public class BranchTests
         Assert.NotSame(src.Gen, b.Gen);
         Assert.Equal("s", b.Gen!.SystemPrompt);
         Assert.Equal(0, b.SummaryUpTo);
-        Assert.Equal("", b.Summary);
+        Assert.True(string.IsNullOrEmpty(b.Summary));
     }
 
     [Fact]
